@@ -4,12 +4,19 @@ metadata:
   name: ha
   labels:
     app.kubernetes.io/name: home-assistant
+  annotations:
+    tailscale.com/tags: "tag:k8s,tag:app-home-assistant,tag:env-{{ .Values.env.name }}"
+    tailscale.com/hostname: "ha-{{ .Values.env.shortName }}"
+    tailscale.com/proxy-group: ingress
+    external-dns.kubernetes.io/hostname: "ha.home-assistant.{{ .Values.env.shortName }}REDACTED"
 spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale
   selector:
     app: {{ .Release.Name }}
   ports:
-    - name: http
-      port: 8123
+    - name: https
+      port: 443
       targetPort: 8123
 ---
 apiVersion: v1
