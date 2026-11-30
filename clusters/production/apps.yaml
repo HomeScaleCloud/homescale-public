@@ -17,7 +17,7 @@ spec:
       path: apps
       helm:
         releaseName: apps-production
-        values: |
+        values: |  # pragma: allowlist secret
           env:
             name: production
             region: boa1
@@ -156,20 +156,11 @@ spec:
                           url: "http://prometheus.metrics.svc.cluster.local:9090/api/v1/write"
                   grafana:
                     enabled: true
-                    service:
-                      port: 443
-                      targetPort: 3000
                     serviceMonitor:
                       enabled: true
-                      scheme: https
-                      tlsConfig:
-                        insecureSkipVerify: true
                     grafana.ini:
                       server:
-                        protocol: https
                         http_port: 3000
-                        cert_file: /etc/grafana/tls/tls.crt
-                        cert_key: /etc/grafana/tls/tls.key
                         domain: REDACTED
                         root_url: https://REDACTED
                       auth:
@@ -182,11 +173,6 @@ spec:
                         allow_sign_up: true
                         scopes: "openid email profile"
                     envFromSecret: grafana-oauth  # pragma: allowlist secret
-                    extraSecretMounts:
-                      - name: tls
-                        secretName: metrics-tls  # pragma: allowlist secret
-                        mountPath: /etc/grafana/tls
-                        readOnly: true
                     persistence:
                       enabled: true
                       storageClassName: longhorn
@@ -198,12 +184,10 @@ spec:
                       httpGet:
                         path: /api/health
                         port: 3000
-                        scheme: HTTPS
                     livenessProbe:
                       httpGet:
                         path: /api/health
                         port: 3000
-                        scheme: HTTPS
                     sidecar:
                       dashboards:
                         enabled: false

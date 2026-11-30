@@ -11,7 +11,7 @@ spec:
     kind: ClusterIssuer
 {{- $homescale := default (dict) .Values.homescale }}
 {{- $shortName := required "env.shortName is required" .Values.env.shortName }}
-{{- $staticNames := list (printf "metrics-grafana.metrics.%REDACTED" $shortName) "REDACTED" }}
+{{- $staticNames := list (printf "metrics-grafana.metrics.%REDACTED" $shortName) "REDACTED" "REDACTED" (printf "prometheus-proxy.metrics.%REDACTED" $shortName) }}
 {{- $dnsNames := concat (default (list) $homescale.exposePublicFqdns) $staticNames | uniq }}
   dnsNames:
 {{- range $dnsNames }}

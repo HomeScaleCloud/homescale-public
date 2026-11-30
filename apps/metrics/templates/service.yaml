@@ -10,14 +10,7 @@ kind: Service
 metadata:
   name: prometheus-proxy
   namespace: metrics
-  annotations:
-    tailscale.com/tags: "tag:k8s,tag:app-metrics,tag:env-{{ .Values.env.name }}"
-    tailscale.com/hostname: "prometheus-metrics-{{ .Values.env.shortName }}"
-    tailscale.com/proxy-group: ingress
-    external-dns.kubernetes.io/hostname: "prometheus-proxy.metrics.{{ .Values.env.shortName }}REDACTED"
 spec:
-  type: LoadBalancer
-  loadBalancerClass: tailscale
   ports:
     - name: http-web
       port: 9090
@@ -33,17 +26,10 @@ kind: Service
 metadata:
   name: grafana
   namespace: metrics
-  annotations:
-    tailscale.com/tags: "tag:k8s,tag:app-metrics,tag:env-{{ .Values.env.name }}"
-    tailscale.com/hostname: "grafana-metrics-{{ .Values.env.shortName }}"
-    tailscale.com/proxy-group: ingress
-    external-dns.kubernetes.io/hostname: "REDACTED"
 spec:
-  type: LoadBalancer
-  loadBalancerClass: tailscale
   ports:
     - name: http-web
-      port: 443
+      port: 3000
       protocol: TCP
       targetPort: 3000
   selector:
@@ -54,14 +40,7 @@ kind: Service
 metadata:
   name: alertmanager
   namespace: metrics
-  annotations:
-    tailscale.com/tags: "tag:k8s,tag:app-metrics,tag:env-{{ .Values.env.name }}"
-    tailscale.com/hostname: "alertmanager-metrics-{{ .Values.env.shortName }}"
-    tailscale.com/proxy-group: ingress
-    external-dns.kubernetes.io/hostname: "REDACTED"
 spec:
-  type: LoadBalancer
-  loadBalancerClass: tailscale
   ports:
     - name: http-web
       port: 80
