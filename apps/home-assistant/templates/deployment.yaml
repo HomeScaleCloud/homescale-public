@@ -58,9 +58,6 @@ spec:
           volumeMounts:
             - name: {{ .Release.Name }}
               mountPath: /config
-            - name: home-assistant-tls
-              mountPath: /config/tls
-              readOnly: true
           securityContext:
             allowPrivilegeEscalation: false
             capabilities:
@@ -72,9 +69,6 @@ spec:
         - name: matter
           persistentVolumeClaim:
             claimName: matter
-        - name: home-assistant-tls
-          secret:
-            secretName: home-assistant-tls
 ---
 apiVersion: apps/v1
 kind: Deployment
