@@ -37,3 +37,7 @@ cilium:
       enabled: true
     ui:
       enabled: true
+  gatewayAPI:
+    enabled: true
+    gatewayClass:
+      create: false
