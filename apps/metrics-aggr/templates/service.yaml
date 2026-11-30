@@ -3,14 +3,7 @@ kind: Service
 metadata:
   name: prometheus
   namespace: metrics
-  annotations:
-    tailscale.com/tags: "tag:k8s,tag:app-metrics,tag:env-production"
-    tailscale.com/hostname: "prometheus-metrics-{{ .Values.env.shortName }}-aggr"
-    tailscale.com/proxy-group: ingress
-    external-dns.kubernetes.io/hostname: "REDACTED"
 spec:
-  type: LoadBalancer
-  loadBalancerClass: tailscale
   ports:
     - name: http-web
       port: 9090
@@ -25,14 +18,7 @@ kind: Service
 metadata:
   name: loki
   namespace: metrics
-  annotations:
-    tailscale.com/tags: "tag:k8s,tag:app-metrics,tag:env-production"
-    tailscale.com/hostname: "loki-metrics-{{ .Values.env.shortName }}"
-    tailscale.com/proxy-group: ingress
-    external-dns.kubernetes.io/hostname: "REDACTED"
 spec:
-  type: LoadBalancer
-  loadBalancerClass: tailscale
   ports:
     - name: http-metrics
       port: 3100
