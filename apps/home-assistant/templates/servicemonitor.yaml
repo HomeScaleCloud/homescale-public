@@ -8,9 +8,6 @@ spec:
     matchLabels:
       app.kubernetes.io/name: home-assistant
   endpoints:
-    - port: https
-      scheme: https
+    - port: http
       path: /api/prometheus
       interval: 60s
-      tlsConfig:
-        insecureSkipVerify: true
