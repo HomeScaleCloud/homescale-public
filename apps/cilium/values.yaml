@@ -9,7 +9,7 @@ cilium:
   socketLB:
     hostNamespaceOnly: true
   operator:
-    replicas: 1
+    replicas: 2
   cgroup:
     autoMount:
       enabled: false
