@@ -1,2541 +1,718 @@
-annotations:
-  list:
-    - builtIn: 1
-      datasource:
-        type: datasource
-        uid: grafana
-      enable: true
-      hide: true
-      iconColor: rgba(0, 211, 255, 1)
-      name: Annotations & Alerts
-      target:
-        limit: 100
-        matchAny: false
-        tags: []
-        type: dashboard
-      type: dashboard
-description: ""
+title: Kyverno
+uid: kyverno
+tags:
+  - kyverno
+  - platform
 editable: true
+graphTooltip: 1
+refresh: 1m
+schemaVersion: 38
+version: 1
+time:
+  from: now-24h
+  to: now
+timepicker: {}
 fiscalYearStartMonth: 0
-graphTooltip: 0
 links: []
-panels:
-  - datasource:
-      uid: ${datasource}
-    gridPos:
-      h: 6
-      w: 24
-      x: 0
-      y: 0
-    id: 42
-    options:
-      code:
-        language: plaintext
-        showLineNumbers: false
-        showMiniMap: false
-      content: |-
-        # Kyverno
-        A Kubernetes-native policy management engine
-
-        #### About this dashboard
-
-        This dashboard represents generic insights that can be extracted from a cluster with Kyverno running.
-
-        - **Policies (policies.kyverno.io)** rows cover `ValidatingPolicy`, `ImageValidatingPolicy`, `MutatingPolicy`, `GeneratingPolicy`, `DeletingPolicy` and their namespaced variants.
-        - **Legacy Policies (kyverno.io)** rows cover `ClusterPolicy` and `Policy`, and stay empty when no legacy policies are installed.
-
-        #### For more details around the metrics
-
-        Checkout the [official docs of Kyverno metrics](https://kyverno.io/docs/monitoring/)
-      mode: markdown
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        refId: A
-    transparent: true
-    type: text
-  - collapsed: false
-    datasource: null
-    gridPos:
-      h: 1
-      w: 24
-      x: 0
-      y: 6
-    id: 500
-    panels: []
-    targets: []
-    title: Policies (policies.kyverno.io) - Overview
-    type: row
-  - datasource:
-      uid: ${datasource}
-    description: Percentage of fail results across ValidatingPolicy, ImageValidatingPolicy, MutatingPolicy and GeneratingPolicy evaluations (admission and background) in the last 24 hours. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        max: 100
-        min: 0
-        noValue: No results
-        thresholds:
-          mode: absolute
-          steps:
-            - color: text
-              value: null
-            - color: green
-              value: 0
-            - color: '#eab839'
-              value: 25
-            - color: red
-              value: 50
-            - color: red
-              value: 100
-        unit: percent
-      overrides: []
-    gridPos:
-      h: 8
-      w: 6
-      x: 0
-      y: 7
-    id: 510
-    options:
-      minVizHeight: 75
-      minVizWidth: 75
-      orientation: auto
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showThresholdLabels: false
-      showThresholdMarkers: true
-      sizing: auto
-      text: {}
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          (sum (
-            label_replace(sum (increase(kyverno_validating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_image_validating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_mutating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_generating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          or vector(0)) * 100
-          /
-          sum (
-            label_replace(sum (increase(kyverno_validating_policy_results_total{cluster=~"$cluster"}[24h])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_image_validating_policy_results_total{cluster=~"$cluster"}[24h])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_mutating_policy_results_total{cluster=~"$cluster"}[24h])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_generating_policy_results_total{cluster=~"$cluster"}[24h])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Policy Failure Rate (Last 24 Hours)
-    transparent: true
-    type: gauge
-  - datasource:
-      uid: ${datasource}
-    description: 'ValidatingPolicy and NamespacedValidatingPolicy resources evaluated in the selected time range. Counted from the result metrics: a policy is included when it produced at least one result in the selected time range (there is no inventory metric for policies.kyverno.io types).'
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-      overrides: []
-    gridPos:
-      h: 4
-      w: 3
-      x: 6
-      y: 7
-    id: 511
-    options:
-      colorMode: background
-      graphMode: none
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          count(
-          sum by (cluster, policy_namespace, policy_name, policy_kind) (
-            label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_validating_policy_results_total{cluster=~"$cluster"}[$__range])), "policy_kind", "ValidatingPolicy", "", "")
-          )
-          > 0)
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Validating Policies
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: 'ImageValidatingPolicy and NamespacedImageValidatingPolicy resources evaluated in the selected time range. Counted from the result metrics: a policy is included when it produced at least one result in the selected time range (there is no inventory metric for policies.kyverno.io types).'
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-      overrides: []
-    gridPos:
-      h: 4
-      w: 3
-      x: 9
-      y: 7
-    id: 512
-    options:
-      colorMode: background
-      graphMode: none
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          count(
-          sum by (cluster, policy_namespace, policy_name, policy_kind) (
-            label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_image_validating_policy_results_total{cluster=~"$cluster"}[$__range])), "policy_kind", "ImageValidatingPolicy", "", "")
-          )
-          > 0)
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Image Validating Policies
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: 'MutatingPolicy and NamespacedMutatingPolicy resources evaluated in the selected time range. Counted from the result metrics: a policy is included when it produced at least one result in the selected time range (there is no inventory metric for policies.kyverno.io types).'
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-      overrides: []
-    gridPos:
-      h: 4
-      w: 3
-      x: 12
-      y: 7
-    id: 513
-    options:
-      colorMode: background
-      graphMode: none
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          count(
-          sum by (cluster, policy_namespace, policy_name, policy_kind) (
-            label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_mutating_policy_results_total{cluster=~"$cluster"}[$__range])), "policy_kind", "MutatingPolicy", "", "")
-          )
-          > 0)
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Mutating Policies
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: 'GeneratingPolicy and NamespacedGeneratingPolicy resources evaluated in the selected time range. Counted from the result metrics: a policy is included when it produced at least one result in the selected time range (there is no inventory metric for policies.kyverno.io types).'
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-      overrides: []
-    gridPos:
-      h: 4
-      w: 3
-      x: 15
-      y: 7
-    id: 514
-    options:
-      colorMode: background
-      graphMode: none
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          count(
-          sum by (cluster, policy_namespace, policy_name, policy_kind) (
-            label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_generating_policy_results_total{cluster=~"$cluster"}[$__range])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          > 0)
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Generating Policies
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: Percentage of fail results produced by background scans (reports controller, and GeneratingPolicy evaluations in the background controller) in the last 24 hours. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        max: 100
-        min: 0
-        noValue: No results
-        thresholds:
-          mode: absolute
-          steps:
-            - color: text
-              value: null
-            - color: green
-              value: 0
-            - color: '#eab839'
-              value: 25
-            - color: red
-              value: 50
-            - color: red
-              value: 100
-        unit: percent
-      overrides: []
-    gridPos:
-      h: 8
-      w: 6
-      x: 18
-      y: 7
-    id: 515
-    options:
-      minVizHeight: 75
-      minVizWidth: 75
-      orientation: auto
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showThresholdLabels: false
-      showThresholdMarkers: true
-      sizing: auto
-      text: {}
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          (sum (
-            label_replace(sum (increase(kyverno_validating_policy_results_total{execution_cause="background_scan", result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_image_validating_policy_results_total{execution_cause="background_scan", result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_mutating_policy_results_total{execution_cause="background_scan", result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_generating_policy_results_total{execution_cause="background_scan", result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          or vector(0)) * 100
-          /
-          sum (
-            label_replace(sum (increase(kyverno_validating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[24h])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_image_validating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[24h])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_mutating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[24h])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_generating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[24h])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Background Scan Failure Rate (Last 24 Hours)
-    transparent: true
-    type: gauge
-  - datasource:
-      uid: ${datasource}
-    description: 'ValidatingPolicy and ImageValidatingPolicy resources with the Deny validation action. Counted from the result metrics: a policy is included when it produced at least one result in the selected time range (there is no inventory metric for policies.kyverno.io types).'
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-      overrides: []
-    gridPos:
-      h: 4
-      w: 4
-      x: 6
-      y: 11
-    id: 516
-    options:
-      colorMode: background
-      graphMode: none
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          count(
-          sum by (cluster, policy_namespace, policy_name, policy_kind) (
-            label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_validating_policy_results_total{policy_validation_mode="Deny", cluster=~"$cluster"}[$__range])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_image_validating_policy_results_total{policy_validation_mode="Deny", cluster=~"$cluster"}[$__range])), "policy_kind", "ImageValidatingPolicy", "", "")
-          )
-          > 0)
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Enforcing (Deny) Validating Policies
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: 'ValidatingPolicy and ImageValidatingPolicy resources without the Deny validation action. Counted from the result metrics: a policy is included when it produced at least one result in the selected time range (there is no inventory metric for policies.kyverno.io types).'
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-      overrides: []
-    gridPos:
-      h: 4
-      w: 4
-      x: 10
-      y: 11
-    id: 517
-    options:
-      colorMode: background
-      graphMode: none
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          count(
-          sum by (cluster, policy_namespace, policy_name, policy_kind) (
-            label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_validating_policy_results_total{policy_validation_mode="Audit", cluster=~"$cluster"}[$__range])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_image_validating_policy_results_total{policy_validation_mode="Audit", cluster=~"$cluster"}[$__range])), "policy_kind", "ImageValidatingPolicy", "", "")
-          )
-          > 0)
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Audit-only Validating Policies
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: 'ValidatingPolicy, ImageValidatingPolicy and MutatingPolicy resources with background processing enabled. Counted from the result metrics: a policy is included when it produced at least one result in the selected time range (there is no inventory metric for policies.kyverno.io types).'
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-      overrides: []
-    gridPos:
-      h: 4
-      w: 4
-      x: 14
-      y: 11
-    id: 518
-    options:
-      colorMode: background
-      graphMode: none
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          count(
-          sum by (cluster, policy_namespace, policy_name, policy_kind) (
-            label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_validating_policy_results_total{policy_background_mode="true", cluster=~"$cluster"}[$__range])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_image_validating_policy_results_total{policy_background_mode="true", cluster=~"$cluster"}[$__range])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (cluster, policy_namespace, policy_name) (increase(kyverno_mutating_policy_results_total{policy_background_mode="true", cluster=~"$cluster"}[$__range])), "policy_kind", "MutatingPolicy", "", "")
-          )
-          > 0)
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Background-enabled Policies
-    type: stat
-  - collapsed: false
-    datasource: null
-    gridPos:
-      h: 1
-      w: 24
-      x: 0
-      y: 15
-    id: 519
-    panels: []
-    targets: []
-    title: Policies (policies.kyverno.io) - Results
-    type: row
-  - datasource:
-      uid: ${datasource}
-    description: Results of ValidatingPolicy, ImageValidatingPolicy and MutatingPolicy evaluations during admission review, per 5 minutes. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides:
-        - matcher:
-            id: byName
-            options: pass
-          properties:
-            - id: color
-              value:
-                fixedColor: rgb(43, 219, 23)
-                mode: fixed
-            - id: custom.lineStyle
-              value:
-                dash:
-                  - 10
-                  - 10
-                fill: dash
-        - matcher:
-            id: byName
-            options: fail
-          properties:
-            - id: color
-              value:
-                fixedColor: '#F2495C'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: error
-          properties:
-            - id: color
-              value:
-                fixedColor: '#FF9830'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: warning
-          properties:
-            - id: color
-              value:
-                fixedColor: '#FADE2A'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: skip
-          properties:
-            - id: color
-              value:
-                fixedColor: '#8AB8FF'
-                mode: fixed
-    gridPos:
-      h: 8
-      w: 8
-      x: 0
-      y: 16
-    id: 501
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          sum by (result) (
-            label_replace(sum by (result) (increase(kyverno_validating_policy_results_total{execution_cause="admission_request", cluster=~"$cluster"}[5m])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (result) (increase(kyverno_image_validating_policy_results_total{execution_cause="admission_request", cluster=~"$cluster"}[5m])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (result) (increase(kyverno_mutating_policy_results_total{execution_cause="admission_request", cluster=~"$cluster"}[5m])), "policy_kind", "MutatingPolicy", "", "")
-          )
-        interval: ""
-        legendFormat: '{{result}}'
-        refId: A
-    title: Admission Review Results
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: Results of policy evaluations during background processing (reports controller scans and GeneratingPolicy evaluations), per 5 minutes. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides:
-        - matcher:
-            id: byName
-            options: pass
-          properties:
-            - id: color
-              value:
-                fixedColor: rgb(43, 219, 23)
-                mode: fixed
-            - id: custom.lineStyle
-              value:
-                dash:
-                  - 10
-                  - 10
-                fill: dash
-        - matcher:
-            id: byName
-            options: fail
-          properties:
-            - id: color
-              value:
-                fixedColor: '#F2495C'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: error
-          properties:
-            - id: color
-              value:
-                fixedColor: '#FF9830'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: warning
-          properties:
-            - id: color
-              value:
-                fixedColor: '#FADE2A'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: skip
-          properties:
-            - id: color
-              value:
-                fixedColor: '#8AB8FF'
-                mode: fixed
-    gridPos:
-      h: 8
-      w: 8
-      x: 8
-      y: 16
-    id: 502
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          sum by (result) (
-            label_replace(sum by (result) (increase(kyverno_validating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[5m])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (result) (increase(kyverno_image_validating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[5m])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (result) (increase(kyverno_mutating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[5m])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum by (result) (increase(kyverno_generating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[5m])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-        interval: ""
-        legendFormat: '{{result}}'
-        refId: A
-    title: Background Scan Results
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: Fail results per 5 minutes, split by policy kind. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides: []
-    gridPos:
-      h: 8
-      w: 8
-      x: 16
-      y: 16
-    id: 503
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          sum by (policy_kind) (
-            label_replace(sum (increase(kyverno_validating_policy_results_total{result="fail", cluster=~"$cluster"}[5m])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_image_validating_policy_results_total{result="fail", cluster=~"$cluster"}[5m])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_mutating_policy_results_total{result="fail", cluster=~"$cluster"}[5m])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_generating_policy_results_total{result="fail", cluster=~"$cluster"}[5m])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-        interval: ""
-        legendFormat: '{{policy_kind}}'
-        refId: A
-    title: Policy Failures (by policy kind)
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: Admission review results per policy, per 5 minutes. Cluster-scoped policies are shown with namespace '-'. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides:
-        - matcher:
-            id: byName
-            options: pass
-          properties:
-            - id: color
-              value:
-                fixedColor: rgb(43, 219, 23)
-                mode: fixed
-            - id: custom.lineStyle
-              value:
-                dash:
-                  - 10
-                  - 10
-                fill: dash
-        - matcher:
-            id: byName
-            options: fail
-          properties:
-            - id: color
-              value:
-                fixedColor: '#F2495C'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: error
-          properties:
-            - id: color
-              value:
-                fixedColor: '#FF9830'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: warning
-          properties:
-            - id: color
-              value:
-                fixedColor: '#FADE2A'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: skip
-          properties:
-            - id: color
-              value:
-                fixedColor: '#8AB8FF'
-                mode: fixed
-    gridPos:
-      h: 8
-      w: 12
-      x: 0
-      y: 24
-    id: 504
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          sum by (policy_namespace, policy_name, result, policy_kind) (
-            label_replace(sum by (policy_namespace, policy_name, result) (increase(kyverno_validating_policy_results_total{execution_cause="admission_request", cluster=~"$cluster"}[5m])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (policy_namespace, policy_name, result) (increase(kyverno_image_validating_policy_results_total{execution_cause="admission_request", cluster=~"$cluster"}[5m])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (policy_namespace, policy_name, result) (increase(kyverno_mutating_policy_results_total{execution_cause="admission_request", cluster=~"$cluster"}[5m])), "policy_kind", "MutatingPolicy", "", "")
-          ),
-          "policy_namespace", "-", "policy_namespace", "")
-        interval: ""
-        legendFormat: '{{policy_kind}} {{policy_namespace}}/{{policy_name}} - {{result}}'
-        refId: A
-    title: Admission Review Results (per-policy)
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: Background processing results per policy, per 5 minutes. Cluster-scoped policies are shown with namespace '-'. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides:
-        - matcher:
-            id: byName
-            options: pass
-          properties:
-            - id: color
-              value:
-                fixedColor: rgb(43, 219, 23)
-                mode: fixed
-            - id: custom.lineStyle
-              value:
-                dash:
-                  - 10
-                  - 10
-                fill: dash
-        - matcher:
-            id: byName
-            options: fail
-          properties:
-            - id: color
-              value:
-                fixedColor: '#F2495C'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: error
-          properties:
-            - id: color
-              value:
-                fixedColor: '#FF9830'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: warning
-          properties:
-            - id: color
-              value:
-                fixedColor: '#FADE2A'
-                mode: fixed
-        - matcher:
-            id: byName
-            options: skip
-          properties:
-            - id: color
-              value:
-                fixedColor: '#8AB8FF'
-                mode: fixed
-    gridPos:
-      h: 8
-      w: 12
-      x: 12
-      y: 24
-    id: 505
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          sum by (policy_namespace, policy_name, result, policy_kind) (
-            label_replace(sum by (policy_namespace, policy_name, result) (increase(kyverno_validating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[5m])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (policy_namespace, policy_name, result) (increase(kyverno_image_validating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[5m])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (policy_namespace, policy_name, result) (increase(kyverno_mutating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[5m])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum by (policy_namespace, policy_name, result) (increase(kyverno_generating_policy_results_total{execution_cause="background_scan", cluster=~"$cluster"}[5m])), "policy_kind", "GeneratingPolicy", "", "")
-          ),
-          "policy_namespace", "-", "policy_namespace", "")
-        interval: ""
-        legendFormat: '{{policy_kind}} {{policy_namespace}}/{{policy_name}} - {{result}}'
-        refId: A
-    title: Background Scan Results (per-policy)
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: Policies with the most fail results in the last 24 hours. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        min: 0
-        noValue: No failures
-        thresholds:
-          mode: absolute
-          steps:
-            - color: '#F2495C'
-              value: null
-        unit: short
-      overrides: []
-    gridPos:
-      h: 8
-      w: 12
-      x: 0
-      y: 32
-    id: 520
-    options:
-      displayMode: gradient
-      maxVizHeight: 300
-      minVizHeight: 16
-      minVizWidth: 8
-      namePlacement: auto
-      orientation: horizontal
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showUnfilled: true
-      sizing: auto
-      valueMode: color
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          topk(10,
-          sum by (policy_namespace, policy_name, policy_kind) (
-            label_replace(sum by (policy_namespace, policy_name) (increase(kyverno_validating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (policy_namespace, policy_name) (increase(kyverno_image_validating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (policy_namespace, policy_name) (increase(kyverno_mutating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum by (policy_namespace, policy_name) (increase(kyverno_generating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          > 0),
-          "policy_namespace", "-", "policy_namespace", "")
-        instant: true
-        interval: ""
-        legendFormat: '{{policy_kind}} {{policy_namespace}}/{{policy_name}}'
-        range: false
-        refId: A
-    title: Top 10 Failing Policies (Last 24 Hours)
-    type: bargauge
-  - datasource:
-      uid: ${datasource}
-    description: Resource kinds that received the most fail results in the last 24 hours, across all policy kinds.
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        min: 0
-        noValue: No failures
-        thresholds:
-          mode: absolute
-          steps:
-            - color: '#F2495C'
-              value: null
-        unit: short
-      overrides: []
-    gridPos:
-      h: 8
-      w: 12
-      x: 12
-      y: 32
-    id: 521
-    options:
-      displayMode: gradient
-      maxVizHeight: 300
-      minVizHeight: 16
-      minVizWidth: 8
-      namePlacement: auto
-      orientation: horizontal
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showUnfilled: true
-      sizing: auto
-      valueMode: color
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          topk(10,
-          sum by (resource_kind) (
-            label_replace(sum by (resource_kind) (increase(kyverno_validating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (resource_kind) (increase(kyverno_image_validating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (resource_kind) (increase(kyverno_mutating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum by (resource_kind) (increase(kyverno_generating_policy_results_total{result="fail", cluster=~"$cluster"}[24h])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          > 0)
-        instant: true
-        interval: ""
-        legendFormat: '{{resource_kind}}'
-        range: false
-        refId: A
-    title: Top 10 Resource Kinds with Failures (Last 24 Hours)
-    type: bargauge
-  - collapsed: false
-    datasource: null
-    gridPos:
-      h: 1
-      w: 24
-      x: 0
-      y: 40
-    id: 506
-    panels: []
-    targets: []
-    title: Policies (policies.kyverno.io) - Execution Latency
-    type: row
-  - datasource:
-      uid: ${datasource}
-    description: Average time spent evaluating a single policy against a resource, over 5 minute windows. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: s
-      overrides: []
-    gridPos:
-      h: 8
-      w: 9
-      x: 0
-      y: 41
-    id: 507
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          sum by (policy_kind) (
-            label_replace(sum (rate(kyverno_validating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (rate(kyverno_image_validating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (rate(kyverno_mutating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (rate(kyverno_generating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          /
-          sum by (policy_kind) (
-            label_replace(sum (rate(kyverno_validating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (rate(kyverno_image_validating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (rate(kyverno_mutating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (rate(kyverno_generating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-        interval: ""
-        legendFormat: '{{policy_kind}}'
-        refId: A
-    title: Average Policy Execution Latency (by policy kind)
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: 95th percentile time spent evaluating a single policy against a resource, over 5 minute windows. Accuracy depends on the configured histogram bucket boundaries. Namespaced variants (e.g. NamespacedValidatingPolicy) are reported under the same policy kind.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: s
-      overrides: []
-    gridPos:
-      h: 8
-      w: 9
-      x: 9
-      y: 41
-    id: 522
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          histogram_quantile(0.95,
-          sum by (le, policy_kind) (
-            label_replace(sum by (le) (rate(kyverno_validating_policy_execution_duration_seconds_bucket{cluster=~"$cluster"}[5m])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (le) (rate(kyverno_image_validating_policy_execution_duration_seconds_bucket{cluster=~"$cluster"}[5m])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (le) (rate(kyverno_mutating_policy_execution_duration_seconds_bucket{cluster=~"$cluster"}[5m])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum by (le) (rate(kyverno_generating_policy_execution_duration_seconds_bucket{cluster=~"$cluster"}[5m])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          )
-        interval: ""
-        legendFormat: '{{policy_kind}}'
-        refId: A
-    title: p95 Policy Execution Latency (by policy kind)
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: Average policy execution latency across all policies.kyverno.io kinds in the selected time range.
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: blue
-              value: null
-        unit: s
-      overrides: []
-    gridPos:
-      h: 4
-      w: 6
-      x: 18
-      y: 41
-    id: 508
-    options:
-      colorMode: value
-      graphMode: area
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          sum (
-            label_replace(sum (increase(kyverno_validating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[$__range])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_image_validating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[$__range])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_mutating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[$__range])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_generating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[$__range])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          /
-          sum (
-            label_replace(sum (increase(kyverno_validating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[$__range])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_image_validating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[$__range])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_mutating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[$__range])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum (increase(kyverno_generating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[$__range])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Average Policy Execution Latency
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: 95th percentile policy execution latency across all policies.kyverno.io kinds in the selected time range.
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: blue
-              value: null
-        unit: s
-      overrides: []
-    gridPos:
-      h: 4
-      w: 6
-      x: 18
-      y: 45
-    id: 523
-    options:
-      colorMode: value
-      graphMode: area
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          histogram_quantile(0.95,
-          sum by (le) (
-            label_replace(sum by (le) (increase(kyverno_validating_policy_execution_duration_seconds_bucket{cluster=~"$cluster"}[$__range])), "policy_kind", "ValidatingPolicy", "", "")
-            or label_replace(sum by (le) (increase(kyverno_image_validating_policy_execution_duration_seconds_bucket{cluster=~"$cluster"}[$__range])), "policy_kind", "ImageValidatingPolicy", "", "")
-            or label_replace(sum by (le) (increase(kyverno_mutating_policy_execution_duration_seconds_bucket{cluster=~"$cluster"}[$__range])), "policy_kind", "MutatingPolicy", "", "")
-            or label_replace(sum by (le) (increase(kyverno_generating_policy_execution_duration_seconds_bucket{cluster=~"$cluster"}[$__range])), "policy_kind", "GeneratingPolicy", "", "")
-          )
-          )
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: p95 Policy Execution Latency
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: Average execution latency per policy, over 5 minute windows.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: s
-      overrides: []
-    gridPos:
-      h: 8
-      w: 24
-      x: 0
-      y: 49
-    id: 509
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          sum by (policy_namespace, policy_name) (rate(kyverno_validating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m]))
-          /
-          sum by (policy_namespace, policy_name) (rate(kyverno_validating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m])),
-          "policy_namespace", "-", "policy_namespace", "")
-        interval: ""
-        legendFormat: ValidatingPolicy {{policy_namespace}}/{{policy_name}}
-        refId: A
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          sum by (policy_namespace, policy_name) (rate(kyverno_image_validating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m]))
-          /
-          sum by (policy_namespace, policy_name) (rate(kyverno_image_validating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m])),
-          "policy_namespace", "-", "policy_namespace", "")
-        interval: ""
-        legendFormat: ImageValidatingPolicy {{policy_namespace}}/{{policy_name}}
-        refId: B
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          sum by (policy_namespace, policy_name) (rate(kyverno_mutating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m]))
-          /
-          sum by (policy_namespace, policy_name) (rate(kyverno_mutating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m])),
-          "policy_namespace", "-", "policy_namespace", "")
-        interval: ""
-        legendFormat: MutatingPolicy {{policy_namespace}}/{{policy_name}}
-        refId: C
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          sum by (policy_namespace, policy_name) (rate(kyverno_generating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m]))
-          /
-          sum by (policy_namespace, policy_name) (rate(kyverno_generating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m])),
-          "policy_namespace", "-", "policy_namespace", "")
-        interval: ""
-        legendFormat: GeneratingPolicy {{policy_namespace}}/{{policy_name}}
-        refId: D
-    title: Average Policy Execution Latency (per-policy)
-    type: timeseries
-  - collapsed: false
-    datasource: null
-    gridPos:
-      h: 1
-      w: 24
-      x: 0
-      y: 57
-    id: 524
-    panels: []
-    targets: []
-    title: Policies (policies.kyverno.io) - Deleting Policies
-    type: row
-  - datasource:
-      uid: ${datasource}
-    description: Objects deleted by DeletingPolicy and NamespacedDeletingPolicy resources, per 5 minutes.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides: []
-    gridPos:
-      h: 8
-      w: 9
-      x: 0
-      y: 58
-    id: 525
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          sum by (policy_type, policy_namespace, policy_name) (increase(kyverno_deleting_controller_deletedobjects_total{cluster=~"$cluster"}[5m])),
-          "policy_namespace", "-", "policy_namespace", "")
-        interval: ""
-        legendFormat: '{{policy_type}} {{policy_namespace}}/{{policy_name}}'
-        refId: A
-    title: Deleted Objects (per-policy)
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: Failed deletions attempted by DeletingPolicy and NamespacedDeletingPolicy resources, per 5 minutes.
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides: []
-    gridPos:
-      h: 8
-      w: 9
-      x: 9
-      y: 58
-    id: 526
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: |-
-          label_replace(
-          sum by (policy_type, policy_namespace, policy_name) (increase(kyverno_deleting_controller_errors_total{cluster=~"$cluster"}[5m])),
-          "policy_namespace", "-", "policy_namespace", "")
-        interval: ""
-        legendFormat: '{{policy_type}} {{policy_namespace}}/{{policy_name}}'
-        refId: A
-    title: Deletion Failures (per-policy)
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    description: Objects deleted by DeletingPolicy and NamespacedDeletingPolicy resources in the last 24 hours.
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: blue
-              value: null
-        unit: short
-      overrides: []
-    gridPos:
-      h: 4
-      w: 6
-      x: 18
-      y: 58
-    id: 527
-    options:
-      colorMode: value
-      graphMode: area
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: sum(increase(kyverno_deleting_controller_deletedobjects_total{cluster=~"$cluster"}[24h]))
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Deleted Objects (Last 24 Hours)
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    description: Failed deletions attempted by DeletingPolicy and NamespacedDeletingPolicy resources in the last 24 hours.
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        noValue: "0"
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 1
-        unit: short
-      overrides: []
-    gridPos:
-      h: 4
-      w: 6
-      x: 18
-      y: 62
-    id: 528
-    options:
-      colorMode: background
-      graphMode: area
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: false
-        expr: sum(increase(kyverno_deleting_controller_errors_total{cluster=~"$cluster"}[24h]))
-        instant: true
-        interval: ""
-        legendFormat: ""
-        range: false
-        refId: A
-    title: Deletion Failures (Last 24 Hours)
-    type: stat
-  - collapsed: false
-    datasource: null
-    gridPos:
-      h: 1
-      w: 24
-      x: 0
-      y: 66
-    id: 52
-    panels: []
-    targets:
-      - datasource: null
-        refId: A
-    title: Admission Review Latency
-    type: row
-  - datasource:
-      uid: ${datasource}
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: s
-      overrides: []
-    gridPos:
-      h: 8
-      w: 9
-      x: 0
-      y: 67
-    id: 53
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: true
-        expr: sum(rate(kyverno_admission_review_duration_seconds_sum{cluster=~"$cluster"}[5m])) by (resource_request_operation) / sum(rate(kyverno_admission_review_duration_seconds_count{cluster=~"$cluster"}[5m])) by (resource_request_operation)
-        interval: ""
-        legendFormat: 'Resource Operation: {{resource_request_operation}}'
-        refId: A
-    title: Avg - Admission Review Duration Over Time (by operation)
-    transparent: true
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: s
-      overrides: []
-    gridPos:
-      h: 8
-      w: 9
-      x: 9
-      y: 67
-    id: 54
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: true
-        expr: sum(rate(kyverno_admission_review_duration_seconds_sum{cluster=~"$cluster"}[5m])) by (resource_kind) / sum(rate(kyverno_admission_review_duration_seconds_count{cluster=~"$cluster"}[5m])) by (resource_kind)
-        interval: ""
-        legendFormat: 'Resource Kind: {{resource_kind}}'
-        refId: A
-    title: Avg - Admission Review Duration Over Time (by resource kind)
-    transparent: true
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        thresholds:
-          mode: absolute
-          steps:
-            - color: blue
-              value: null
-        unit: short
-      overrides: []
-    gridPos:
-      h: 4
-      w: 6
-      x: 18
-      y: 67
-    id: 50
-    options:
-      colorMode: value
-      graphMode: area
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: true
-        expr: sum(increase(kyverno_admission_requests_total{cluster=~"$cluster"}[5m]))
-        interval: ""
-        legendFormat: ""
-        refId: A
-    title: Rate - Incoming Admission Requests (per 5m)
-    type: stat
-  - datasource:
-      uid: ${datasource}
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        thresholds:
-          mode: absolute
-          steps:
-            - color: purple
-              value: null
-        unit: s
-      overrides: []
-    gridPos:
-      h: 4
-      w: 6
-      x: 18
-      y: 71
-    id: 55
-    options:
-      colorMode: value
-      graphMode: area
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: true
-        expr: sum(kyverno_admission_review_duration_seconds_sum{cluster=~"$cluster"})/sum(kyverno_admission_review_duration_seconds_count{cluster=~"$cluster"})
-        interval: ""
-        legendFormat: ""
-        refId: A
-    title: Avg - Overall Admission Review Duration
-    type: stat
-  - collapsed: false
-    datasource: null
-    gridPos:
-      h: 1
-      w: 24
-      x: 0
-      y: 75
-    id: 44
-    panels: []
-    targets:
-      - datasource:
-          uid: ${datasource}
-        refId: A
-    title: Admission Requests
-    type: row
-  - datasource:
-      uid: ${datasource}
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides:
-        - matcher:
-            id: byName
-            options: 'Change type: created'
-          properties:
-            - id: color
-              value:
-                fixedColor: '#5794F2'
-                mode: fixed
-    gridPos:
-      h: 8
-      w: 9
-      x: 0
-      y: 76
-    id: 45
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: true
-        expr: sum(increase(kyverno_admission_requests_total{cluster=~"$cluster"}[5m])) by (resource_request_operation)
-        interval: ""
-        legendFormat: 'Resource Operation: {{resource_request_operation}}'
-        refId: A
-    title: Admission Requests (by operation)
-    transparent: true
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    fieldConfig:
-      defaults:
-        color:
-          mode: palette-classic
-        custom:
-          axisBorderShow: false
-          axisCenteredZero: false
-          axisColorMode: text
-          axisLabel: ""
-          axisPlacement: auto
-          barAlignment: 0
-          barWidthFactor: 0.6
-          drawStyle: line
-          fillOpacity: 10
-          gradientMode: none
-          hideFrom:
-            legend: false
-            tooltip: false
-            viz: false
-          insertNulls: false
-          lineInterpolation: linear
-          lineWidth: 1
-          pointSize: 5
-          scaleDistribution:
-            type: linear
-          showPoints: never
-          spanNulls: false
-          stacking:
-            group: A
-            mode: none
-          thresholdsStyle:
-            mode: off
-        mappings: []
-        min: 0
-        thresholds:
-          mode: absolute
-          steps:
-            - color: green
-              value: null
-            - color: red
-              value: 80
-        unit: short
-      overrides:
-        - matcher:
-            id: byName
-            options: 'Change type: created'
-          properties:
-            - id: color
-              value:
-                fixedColor: '#5794F2'
-                mode: fixed
-    gridPos:
-      h: 8
-      w: 9
-      x: 9
-      y: 76
-    id: 46
-    options:
-      legend:
-        calcs:
-          - lastNotNull
-          - max
-          - min
-        displayMode: table
-        placement: bottom
-        showLegend: true
-      tooltip:
-        mode: multi
-        sort: none
-    pluginVersion: 8.1.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: true
-        expr: sum(increase(kyverno_admission_requests_total{cluster=~"$cluster"}[5m])) by (resource_kind)
-        interval: ""
-        legendFormat: 'Resource Kind: {{resource_kind}}'
-        refId: A
-    title: Admission Requests (by resource kind)
-    transparent: true
-    type: timeseries
-  - datasource:
-      uid: ${datasource}
-    fieldConfig:
-      defaults:
-        color:
-          mode: thresholds
-        mappings: []
-        thresholds:
-          mode: absolute
-          steps:
-            - color: semi-dark-green
-              value: null
-        unit: short
-      overrides: []
-    gridPos:
-      h: 8
-      w: 6
-      x: 18
-      y: 76
-    id: 47
-    options:
-      colorMode: value
-      graphMode: none
-      justifyMode: auto
-      orientation: auto
-      percentChangeColorMode: standard
-      reduceOptions:
-        calcs:
-          - lastNotNull
-        fields: ""
-        values: false
-      showPercentChange: false
-      text: {}
-      textMode: auto
-      wideLayout: true
-    pluginVersion: 11.2.0
-    targets:
-      - datasource:
-          uid: ${datasource}
-        exemplar: true
-        expr: sum(increase(kyverno_admission_requests_total{cluster=~"$cluster"}[24h]))
-        interval: ""
-        legendFormat: ""
-        refId: A
-    title: Total Admission Requests (Last 24 Hours)
-    type: stat
-refresh: false
-schemaVersion: 39
-tags: []
+annotations:
+  list: []
 templating:
   list:
-    - current: null
+    - current: {}
       hide: 0
       includeAll: false
-      label: datasource
       multi: false
       name: datasource
       options: []
       query: prometheus
       refresh: 1
-      regex: ""
-      skipUrlSync: false
+      regex: ''
       type: datasource
-    - allValue: .*
-      current:
-        selected: false
-        text:
-          - All
-        value:
-          - $__all
-      datasource:
+    - datasource:
+        type: prometheus
         uid: ${datasource}
       definition: label_values(kyverno_info, cluster)
       hide: 0
       includeAll: true
-      label: Cluster
-      multi: true
+      multi: false
       name: cluster
-      options: []
-      query: label_values(kyverno_info, cluster)
+      query:
+        query: label_values(kyverno_info, cluster)
+        refId: StandardVariableQuery
       refresh: 2
-      regex: ""
-      skipUrlSync: false
-      sort: 0
+      sort: 1
       type: query
-time:
-  from: now-1h
-  to: now
-timepicker: {}
-timezone: ""
-title: Kyverno
-uid: kyverno
-version: 3
-weekStart: ""
+      allValue: .*
+panels:
+  - type: row
+    title: Alerts
+    id: 100
+    collapsed: true
+    gridPos:
+      h: 1
+      w: 24
+      x: 0
+      'y': 0
+    panels:
+      - type: state-timeline
+        title: Alert Timeline
+        id: 101
+        datasource:
+          type: prometheus
+          uid: ${datasource}
+        gridPos:
+          h: 8
+          w: 24
+          x: 0
+          'y': 1
+        options:
+          alignValue: left
+          legend:
+            displayMode: list
+            placement: bottom
+            showLegend: true
+          mergeValues: true
+          rowHeight: 0.9
+          showValue: auto
+          tooltip:
+            mode: single
+            sort: none
+        fieldConfig:
+          defaults:
+            color:
+              mode: thresholds
+            custom:
+              fillOpacity: 70
+              hideFrom:
+                legend: false
+                tooltip: false
+                viz: false
+              lineWidth: 0
+              spanNulls: false
+            mappings:
+              - type: value
+                options:
+                  '1':
+                    color: yellow
+                    index: 0
+                    text: Warning / Pending
+                  '2':
+                    color: red
+                    index: 1
+                    text: Critical (Firing)
+            thresholds:
+              mode: absolute
+              steps:
+                - color: green
+                  value: null
+                - color: yellow
+                  value: 1
+                - color: red
+                  value: 2
+          overrides: []
+        targets:
+          - datasource:
+              type: prometheus
+              uid: ${datasource}
+            expr: max without (alertstate) ((ALERTS{cluster=~"$cluster", alertname=~"Kyverno.*", severity="critical", alertstate="firing"} * 2) or (ALERTS{cluster=~"$cluster", alertname=~"Kyverno.*", alertstate="pending"} * 1) or (ALERTS{cluster=~"$cluster", alertname=~"Kyverno.*", severity="warning"} * 1))
+            legendFormat: '{{alertname}} [{{severity}}]'
+            range: true
+            instant: false
+            refId: A
+      - type: table
+        title: Active Alerts
+        id: 102
+        datasource:
+          type: prometheus
+          uid: ${datasource}
+        gridPos:
+          h: 8
+          w: 24
+          x: 0
+          'y': 9
+        options:
+          cellHeight: sm
+          footer:
+            countRows: false
+            fields: ''
+            reducer:
+              - sum
+            show: false
+          showHeader: true
+          sortBy:
+            - desc: false
+              displayName: alertname
+        fieldConfig:
+          defaults:
+            custom:
+              align: auto
+              cellOptions:
+                type: auto
+              inspect: false
+          overrides:
+            - matcher:
+                id: byName
+                options: alertstate
+              properties:
+                - id: custom.width
+                  value: 90
+                - id: custom.cellOptions
+                  value:
+                    type: color-background
+                    mode: basic
+                - id: mappings
+                  value:
+                    - type: value
+                      options:
+                        firing:
+                          color: red
+                          index: 0
+                          text: firing
+                        pending:
+                          color: yellow
+                          index: 1
+                          text: pending
+            - matcher:
+                id: byName
+                options: severity
+              properties:
+                - id: custom.width
+                  value: 100
+                - id: custom.cellOptions
+                  value:
+                    type: color-background
+                    mode: basic
+                - id: mappings
+                  value:
+                    - type: value
+                      options:
+                        warning:
+                          color: yellow
+                          index: 0
+                          text: warning
+                        critical:
+                          color: red
+                          index: 1
+                          text: critical
+            - matcher:
+                id: byName
+                options: alertname
+              properties:
+                - id: custom.width
+                  value: 300
+        targets:
+          - datasource:
+              type: prometheus
+              uid: ${datasource}
+            expr: ALERTS{cluster=~"$cluster", alertname=~"Kyverno.*", alertstate=~"firing|pending"}
+            instant: true
+            format: table
+            legendFormat: ''
+            refId: A
+        transformations:
+          - id: organize
+            options:
+              excludeByName:
+                Time: true
+                Value: true
+                __name__: true
+                endpoint: true
+                instance: true
+                job: true
+                prometheus: true
+                prometheus_replica: true
+                service: true
+                container: true
+              indexByName:
+                alertname: 0
+                alertstate: 1
+                severity: 2
+                cluster: 3
+              renameByName: {}
+  - type: row
+    title: Logs
+    id: 400
+    collapsed: true
+    gridPos:
+      h: 1
+      w: 24
+      x: 0
+      'y': 1
+    panels:
+      - type: logs
+        title: Admission Controller Logs
+        id: 401
+        datasource:
+          type: loki
+          uid: loki
+        gridPos:
+          h: 10
+          w: 24
+          x: 0
+          'y': 2
+        options:
+          dedupStrategy: none
+          enableLogDetails: true
+          prettifyLogMessage: false
+          showCommonLabels: false
+          showLabels: false
+          showTime: true
+          sortOrder: Descending
+        targets:
+          - datasource:
+              type: loki
+              uid: loki
+            expr: '{cluster=~"$cluster", namespace="kyverno", pod=~"kyverno-admission-controller.*"}'
+            queryType: range
+            refId: A
+  - type: row
+    title: Policies
+    id: 200
+    collapsed: false
+    gridPos:
+      h: 1
+      w: 24
+      x: 0
+      'y': 2
+    panels: []
+  - type: table
+    title: Policy Pass/Fail Breakdown
+    id: 201
+    description: >-
+      One row per policy, scoped to the dashboard's selected time range.
+      fail: the resource violated that policy's rule - in Deny mode that
+      means it was rejected, in Audit mode it just gets logged. fail % is
+      fail / (pass + fail) over that same range. pass/fail use PromQL
+      increase(), which estimates/extrapolates rather than giving an exact
+      count - expect some noise (and a brief dip if the admission controller
+      pod restarted during the selected range, since its counters reset to 0
+      on restart).
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    gridPos:
+      h: 10
+      w: 16
+      x: 0
+      'y': 3
+    options:
+      cellHeight: sm
+      footer:
+        countRows: false
+        fields: ''
+        reducer:
+          - sum
+        show: false
+      showHeader: true
+      sortBy:
+        - desc: true
+          displayName: fail
+    fieldConfig:
+      defaults:
+        custom:
+          align: auto
+          cellOptions:
+            type: auto
+          inspect: false
+      overrides:
+        - matcher:
+            id: byName
+            options: fail
+          properties:
+            - id: custom.cellOptions
+              value:
+                type: color-background
+                mode: basic
+            - id: color
+              value:
+                mode: thresholds
+            - id: thresholds
+              value:
+                mode: absolute
+                steps:
+                  - color: green
+                    value: null
+                  - color: red
+                    value: 1
+        - matcher:
+            id: byName
+            options: pass
+          properties:
+            - id: custom.cellOptions
+              value:
+                type: color-background
+                mode: basic
+            - id: color
+              value:
+                mode: fixed
+                fixedColor: green
+        - matcher:
+            id: byName
+            options: fail %
+          properties:
+            - id: unit
+              value: percentunit
+            - id: decimals
+              value: 1
+            - id: custom.cellOptions
+              value:
+                type: color-background
+                mode: basic
+            - id: color
+              value:
+                mode: thresholds
+            - id: thresholds
+              value:
+                mode: absolute
+                steps:
+                  - color: green
+                    value: null
+                  - color: yellow
+                    value: 0.01
+                  - color: red
+                    value: 0.1
+    targets:
+      - datasource:
+          type: prometheus
+          uid: ${datasource}
+        expr: sum by (policy_name) (increase(kyverno_validating_policy_results_total{cluster=~"$cluster", execution_cause="admission_request", result="pass"}[$__range]))
+        instant: true
+        format: table
+        legendFormat: ''
+        refId: A
+      - datasource:
+          type: prometheus
+          uid: ${datasource}
+        expr: sum by (policy_name) (increase(kyverno_validating_policy_results_total{cluster=~"$cluster", execution_cause="admission_request", result="fail"}[$__range]))
+        instant: true
+        format: table
+        legendFormat: ''
+        refId: B
+    transformations:
+      - id: joinByField
+        options:
+          byField: policy_name
+          mode: outer
+      - id: organize
+        options:
+          excludeByName:
+            Time 1: true
+            Time 2: true
+            Time: true
+            __name__ 1: true
+            __name__ 2: true
+            endpoint 1: true
+            endpoint 2: true
+            instance 1: true
+            instance 2: true
+            job 1: true
+            job 2: true
+            prometheus 1: true
+            prometheus 2: true
+            prometheus_replica 1: true
+            prometheus_replica 2: true
+            service 1: true
+            service 2: true
+            container 1: true
+            container 2: true
+            otel_scope_name 1: true
+            otel_scope_name 2: true
+            otel_scope_schema_url 1: true
+            otel_scope_schema_url 2: true
+            otel_scope_version 1: true
+            otel_scope_version 2: true
+            result 1: true
+            result 2: true
+          indexByName:
+            policy_name: 0
+            'Value #A': 1
+            'Value #B': 2
+          renameByName:
+            'Value #A': pass
+            'Value #B': fail
+      - id: calculateField
+        options:
+          mode: binary
+          binary:
+            left: pass
+            operator: +
+            right: fail
+          alias: total
+          replaceFields: false
+      - id: calculateField
+        options:
+          mode: binary
+          binary:
+            left: fail
+            operator: /
+            right: total
+          alias: fail %
+          replaceFields: false
+      - id: organize
+        options:
+          excludeByName:
+            total: true
+          indexByName:
+            policy_name: 0
+            pass: 1
+            fail: 2
+            'fail %': 3
+          renameByName: {}
+  - type: stat
+    title: Admission Controller Replicas Available
+    id: 202
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    gridPos:
+      h: 5
+      w: 8
+      x: 16
+      'y': 3
+    options:
+      colorMode: background
+      graphMode: none
+      justifyMode: auto
+      orientation: horizontal
+      reduceOptions:
+        calcs: [lastNotNull]
+        fields: ''
+        values: false
+      textMode: auto
+    fieldConfig:
+      defaults:
+        color:
+          mode: thresholds
+        mappings: []
+        thresholds:
+          mode: absolute
+          steps:
+            - color: red
+              value: null
+            - color: green
+              value: 1
+      overrides: []
+    targets:
+      - datasource:
+          type: prometheus
+          uid: ${datasource}
+        expr: kube_deployment_status_replicas_available{cluster=~"$cluster", namespace="kyverno", deployment="kyverno-admission-controller"}
+        legendFormat: '{{cluster}}'
+        range: false
+        instant: true
+        refId: A
+  - type: gauge
+    title: Policy Failure Rate
+    id: 203
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    gridPos:
+      h: 5
+      w: 8
+      x: 16
+      'y': 8
+    options:
+      orientation: horizontal
+      reduceOptions:
+        calcs: [lastNotNull]
+        fields: ''
+        values: false
+      showThresholdLabels: false
+      showThresholdMarkers: true
+    fieldConfig:
+      defaults:
+        unit: percent
+        min: 0
+        max: 100
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: null
+            - color: yellow
+              value: 1
+            - color: red
+              value: 10
+      overrides: []
+    targets:
+      - datasource:
+          type: prometheus
+          uid: ${datasource}
+        expr: 100 * sum(increase(kyverno_validating_policy_results_total{cluster=~"$cluster", execution_cause="admission_request", result="fail"}[$__range])) / sum(increase(kyverno_validating_policy_results_total{cluster=~"$cluster", execution_cause="admission_request"}[$__range]))
+        legendFormat: ''
+        range: false
+        instant: true
+        refId: A
+  - type: bargauge
+    title: Top Failing Policies
+    id: 204
+    description: >-
+      Scoped to the dashboard's selected time range (PromQL increase(), so
+      expect some estimation noise rather than an exact count).
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    gridPos:
+      h: 8
+      w: 12
+      x: 0
+      'y': 13
+    options:
+      displayMode: gradient
+      orientation: horizontal
+      reduceOptions:
+        calcs: [lastNotNull]
+        fields: ''
+        values: false
+      showUnfilled: true
+    fieldConfig:
+      defaults:
+        color:
+          mode: thresholds
+        thresholds:
+          mode: absolute
+          steps:
+            - color: orange
+              value: null
+      overrides: []
+    targets:
+      - datasource:
+          type: prometheus
+          uid: ${datasource}
+        expr: topk(10, sum by (policy_name) (increase(kyverno_validating_policy_results_total{cluster=~"$cluster", execution_cause="admission_request", result="fail"}[$__range])))
+        legendFormat: '{{policy_name}}'
+        range: false
+        instant: true
+        refId: A
+  - type: timeseries
+    title: Admission Requests (by resource kind)
+    id: 205
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    gridPos:
+      h: 8
+      w: 12
+      x: 12
+      'y': 13
+    options:
+      legend:
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      tooltip:
+        mode: multi
+        sort: desc
+    fieldConfig:
+      defaults:
+        custom:
+          drawStyle: line
+          fillOpacity: 10
+          lineWidth: 1
+          pointSize: 5
+          showPoints: never
+          spanNulls: false
+        unit: short
+      overrides: []
+    targets:
+      - datasource:
+          type: prometheus
+          uid: ${datasource}
+        expr: sum(increase(kyverno_admission_requests_total{cluster=~"$cluster"}[5m])) by (resource_kind)
+        legendFormat: '{{resource_kind}}'
+        range: true
+        instant: false
+        refId: A
+  - type: row
+    title: Performance
+    id: 300
+    collapsed: false
+    gridPos:
+      h: 1
+      w: 24
+      x: 0
+      'y': 21
+    panels: []
+  - type: stat
+    title: Avg Policy Execution Duration
+    id: 301
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    gridPos:
+      h: 6
+      w: 6
+      x: 0
+      'y': 22
+    options:
+      colorMode: value
+      graphMode: area
+      justifyMode: auto
+      orientation: horizontal
+      reduceOptions:
+        calcs: [lastNotNull]
+        fields: ''
+        values: false
+      textMode: auto
+    fieldConfig:
+      defaults:
+        unit: s
+        thresholds:
+          mode: absolute
+          steps:
+            - color: green
+              value: null
+            - color: yellow
+              value: 0.1
+            - color: red
+              value: 0.5
+      overrides: []
+    targets:
+      - datasource:
+          type: prometheus
+          uid: ${datasource}
+        expr: sum(increase(kyverno_validating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[$__range])) / sum(increase(kyverno_validating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[$__range]))
+        legendFormat: ''
+        range: false
+        instant: true
+        refId: A
+  - type: timeseries
+    title: Policy Execution Duration (by policy)
+    id: 302
+    datasource:
+      type: prometheus
+      uid: ${datasource}
+    gridPos:
+      h: 6
+      w: 18
+      x: 6
+      'y': 22
+    options:
+      legend:
+        displayMode: list
+        placement: bottom
+        showLegend: true
+      tooltip:
+        mode: multi
+        sort: desc
+    fieldConfig:
+      defaults:
+        custom:
+          drawStyle: line
+          fillOpacity: 10
+          lineWidth: 1
+          pointSize: 5
+          showPoints: never
+          spanNulls: false
+        unit: s
+      overrides: []
+    targets:
+      - datasource:
+          type: prometheus
+          uid: ${datasource}
+        expr: sum by (policy_name) (rate(kyverno_validating_policy_execution_duration_seconds_sum{cluster=~"$cluster"}[5m])) / sum by (policy_name) (rate(kyverno_validating_policy_execution_duration_seconds_count{cluster=~"$cluster"}[5m]))
+        legendFormat: '{{policy_name}}'
+        range: true
+        instant: false
+        refId: A
