@@ -14,6 +14,11 @@ RGD's own generated Gateways - including every Gateway converted to use this RGD
 which is the one failure mode that would be hardest to untangle, since it'd look
 like the RGD itself is broken. Check `kubectl get gateway <any> -o yaml` for both
 labels after the RGD creates one, then flip this to Deny.
+
+One explicit exception: non-production clusters' metrics/prometheus-proxy Gateway stays
+hand-written (plain HTTP, no cert-manager) since the RGD only does HTTPS/TCP/UDP - see
+apps/metrics/templates/gateway.yaml. Matched by name+namespace+protocol so it only
+exempts that specific Gateway, not metrics' other (RGD-owned, production-only) ones.
 */}}
 apiVersion: policies.kyverno.io/v1beta1
 kind: ValidatingPolicy
@@ -29,6 +34,10 @@ spec:
   matchConditions:
     - name: is-tailscale-gateway
       expression: "has(object.spec.gatewayClassName) && object.spec.gatewayClassName == 'tailscale'"
+    - name: not-dev-prometheus-proxy-http-exception
+      expression: >-
+        !(object.metadata.namespace == 'metrics' && object.metadata.name == 'prometheus-proxy' &&
+          object.spec.listeners.exists(l, l.protocol == 'HTTP'))
   validationActions: [Audit]
   validations:
     - expression: >-

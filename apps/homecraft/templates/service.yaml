@@ -4,14 +4,7 @@ metadata:
   name: "mc"
   labels:
     REDACTED/name: "{{ .Release.Name }}"
-  annotations:
-    tailscale.com/tags: "tag:k8s,tag:app-homecraft,tag:env-{{ required "env.name is required" .Values.env.name }}"
-    tailscale.com/hostname: "mc-{{ required "env.shortName is required" .Values.env.shortName }}"
-    tailscale.com/proxy-group: ingress
-    external-dns.kubernetes.io/hostname: "homecraft.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
 spec:
-  type: LoadBalancer
-  loadBalancerClass: tailscale
   ports:
   - name: minecraft
     port: 25565

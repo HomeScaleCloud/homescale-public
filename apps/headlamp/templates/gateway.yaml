@@ -12,46 +12,18 @@ spec:
       port: 80
       targetPort: http
 ---
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: headlamp
-  namespace: headlamp
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-headlamp,tag:env-{{ required "env.name is required" .Values.env.name }}"
-      tailscale.com/hostname: "headlamp-{{ required "env.shortName is required" .Values.env.shortName }}"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "console.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "console.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: headlamp-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+apiVersion: REDACTED/v1alpha1
+kind: TailscaleGateway
 metadata:
   name: headlamp
   namespace: headlamp
 spec:
-  parentRefs:
+  appName: headlamp
+  envName: {{ required "env.name is required" .Values.env.name }}
+  certIssuer: {{ .Values.certIssuer | default "letsencrypt" }}
+  httpsRoutes:
     - name: headlamp
-  hostnames:
-    - "console.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
-  rules:
-    - backendRefs:
-        - name: headlamp-tailscale
-          port: 80
+      hostname: "console.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
+      tailscaleHostname: "headlamp-{{ required "env.shortName is required" .Values.env.shortName }}"
+      backendService: headlamp-tailscale
+      backendPort: 80

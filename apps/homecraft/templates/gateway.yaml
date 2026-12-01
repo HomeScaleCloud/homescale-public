@@ -1,0 +1,15 @@
+apiVersion: REDACTED/v1alpha1
+kind: TailscaleGateway
+metadata:
+  name: homecraft
+  namespace: homecraft
+spec:
+  appName: homecraft
+  envName: {{ required "env.name is required" .Values.env.name }}
+  tcpRoutes:
+    - name: mc
+      hostname: "homecraft.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
+      tailscaleHostname: "mc-{{ required "env.shortName is required" .Values.env.shortName }}"
+      backendService: mc
+      backendPort: 25565
+      listenPort: 25565

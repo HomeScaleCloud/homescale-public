@@ -1,183 +1,36 @@
 {{/*
 All four hostnames used to route through a dedicated nginx pod (now removed) that
-terminated TLS and picked the backend by SNI/Host. The Gateway below does the same
-TLS termination + Host-based routing natively, so each HTTPRoute now points straight
-at the real backend Service. Each Gateway gets its own dedicated cert-manager-managed
-Certificate (via the cert-manager.io/cluster-issuer annotation, gateway-shim) rather
-than sharing one — cert-manager doesn't support sharing a Secret across Gateways.
+terminated TLS and picked the backend by SNI/Host. The tailscale-gateway RGD does
+the same TLS termination + Host-based routing natively, so each route still points
+straight at the real backend Service.
 */}}
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
+apiVersion: REDACTED/v1alpha1
+kind: TailscaleGateway
 metadata:
   name: terrakube
   namespace: terrakube
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-terrakube,tag:env-{{ required "env.name is required" .Values.env.name }}"
-      tailscale.com/hostname: "tf"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
+  appName: terrakube
+  envName: {{ required "env.name is required" .Values.env.name }}
+  certIssuer: {{ .Values.certIssuer | default "letsencrypt" }}
+  httpsRoutes:
+    - name: terrakube-ui
       hostname: "REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: terrakube-ui-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: terrakube-ui
-  namespace: terrakube
-spec:
-  parentRefs:
-    - name: terrakube
-  hostnames:
-    - "REDACTED"
-  rules:
-    - backendRefs:
-        - name: terrakube-ui-service
-          port: 8080
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: terrakube-api
-  namespace: terrakube
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-terrakube,tag:env-{{ required "env.name is required" .Values.env.name }}"
-      tailscale.com/hostname: "api-tf"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: terrakube-api-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: terrakube-api
-  namespace: terrakube
-spec:
-  parentRefs:
+      tailscaleHostname: "tf"
+      backendService: terrakube-ui-service
+      backendPort: 8080
     - name: terrakube-api
-  hostnames:
-    - "REDACTED"
-  rules:
-    - backendRefs:
-        - name: terrakube-api-service
-          port: 8080
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: terrakube-registry
-  namespace: terrakube
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-terrakube,tag:env-{{ required "env.name is required" .Values.env.name }}"
-      tailscale.com/hostname: "reg-tf"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
       hostname: "REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: terrakube-registry-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: terrakube-registry
-  namespace: terrakube
-spec:
-  parentRefs:
+      tailscaleHostname: "api-tf"
+      backendService: terrakube-api-service
+      backendPort: 8080
     - name: terrakube-registry
-  hostnames:
-    - "REDACTED"
-  rules:
-    - backendRefs:
-        - name: terrakube-registry-service
-          port: 8075
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: terrakube-dex
-  namespace: terrakube
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-terrakube,tag:env-{{ required "env.name is required" .Values.env.name }}"
-      tailscale.com/hostname: "dex-tf"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
       hostname: "REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: terrakube-dex-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: terrakube-dex
-  namespace: terrakube
-spec:
-  parentRefs:
+      tailscaleHostname: "reg-tf"
+      backendService: terrakube-registry-service
+      backendPort: 8075
     - name: terrakube-dex
-  hostnames:
-    - "REDACTED"
-  rules:
-    - backendRefs:
-        - name: terrakube-dex
-          port: 5556
+      hostname: "REDACTED"
+      tailscaleHostname: "dex-tf"
+      backendService: terrakube-dex
+      backendPort: 5556

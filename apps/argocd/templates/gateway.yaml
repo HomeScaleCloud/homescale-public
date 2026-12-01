@@ -1,56 +1,25 @@
 {{/*
 argocd-server runs with server.insecure: true (values.yaml) so it serves plain HTTP
-on its "http" service port instead of self-terminating TLS — this Gateway does that
-instead. The cert-manager.io/cluster-issuer annotation below (cert-manager's
-gateway-shim, apps/cert-manager's config.gatewayAPI.enabled) auto-manages the
-argocd-server-tls Certificate for this listener's certificateRefs — no separate
-Certificate resource needed, since this is the only Gateway targeting that secret.
+on its "http" service port instead of self-terminating TLS — the tailscale-gateway
+RGD's Gateway does TLS termination instead.
 
 Not wired up: native gRPC (the h2c servicePortHttp2 the chart supports for exactly this
 Gateway API scenario). The web UI uses grpc-web over plain HTTP/1.1 and is unaffected,
 but the `argocd` CLI defaults to real HTTP/2 gRPC — pass --grpc-web (or set
 ARGOCD_OPTS=--grpc-web) when connecting through this hostname.
 */}}
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: argocd
-  namespace: argocd
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-argocd,tag:env-{{ .Values.env.name }}"
-      tailscale.com/hostname: "argocd-{{ .Values.env.shortName }}"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "argocd.{{ .Values.env.shortName }}REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "argocd.{{ .Values.env.shortName }}REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: argocd-server-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
+apiVersion: REDACTED/v1alpha1
+kind: TailscaleGateway
 metadata:
   name: argocd
   namespace: argocd
 spec:
-  parentRefs:
+  appName: argocd
+  envName: {{ .Values.env.name }}
+  certIssuer: {{ .Values.certIssuer | default "letsencrypt" }}
+  httpsRoutes:
     - name: argocd
-  hostnames:
-    - "argocd.{{ .Values.env.shortName }}REDACTED"
-  rules:
-    - backendRefs:
-        - name: argocd-server
-          port: 80
+      hostname: "argocd.{{ .Values.env.shortName }}REDACTED"
+      tailscaleHostname: "argocd-{{ .Values.env.shortName }}"
+      backendService: argocd-server
+      backendPort: 80

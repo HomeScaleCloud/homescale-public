@@ -1,12 +1,41 @@
+{{- if eq .Values.env.name "production" }}
+apiVersion: REDACTED/v1alpha1
+kind: TailscaleGateway
+metadata:
+  name: metrics
+  namespace: metrics
+spec:
+  appName: metrics
+  envName: {{ .Values.env.name }}
+  certIssuer: {{ .Values.certIssuer | default "letsencrypt" }}
+  httpsRoutes:
+    - name: prometheus-proxy
+      hostname: "prometheus-proxy.metrics.{{ .Values.env.shortName }}REDACTED"
+      tailscaleHostname: "prometheus-metrics-{{ .Values.env.shortName }}"
+      backendService: prometheus-proxy
+      backendPort: 9090
+    - name: grafana
+      hostname: "REDACTED"
+      tailscaleHostname: "grafana-metrics-{{ .Values.env.shortName }}"
+      backendService: grafana
+      backendPort: 3000
+    - name: alertmanager
+      hostname: "REDACTED"
+      tailscaleHostname: "alertmanager-metrics-{{ .Values.env.shortName }}"
+      backendService: alertmanager
+      backendPort: 80
+{{- else }}
+{{/*
+Non-production clusters skip cert-manager entirely and serve prometheus-proxy over
+plain HTTP instead — the tailscale-gateway RGD only does HTTPS/TCP/UDP, so this one
+stays hand-written and carries its own Kyverno policy exception (see
+apps/kyverno/templates/policy-tailscale-gateway-rgd-only.yaml).
+*/}}
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: prometheus-proxy
   namespace: metrics
-{{- if eq .Values.env.name "production" }}
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-{{- end }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -16,27 +45,12 @@ spec:
       tailscale.com/proxy-group: ingress
       external-dns.kubernetes.io/hostname: "prometheus-proxy.metrics.{{ .Values.env.shortName }}REDACTED"
   listeners:
-{{- if eq .Values.env.name "production" }}
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "prometheus-proxy.metrics.{{ .Values.env.shortName }}REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: prometheus-proxy-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
-{{- else }}
     - name: http
       protocol: HTTP
       port: 80
       allowedRoutes:
         namespaces:
           from: Same
-{{- end }}
 ---
 apiVersion: gateway.networking.k8s.io/v1
 kind: HTTPRoute
@@ -52,93 +66,4 @@ spec:
     - backendRefs:
         - name: prometheus-proxy
           port: 9090
----
-{{- if eq .Values.env.name "production" }}
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: grafana
-  namespace: metrics
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-metrics,tag:env-{{ .Values.env.name }}"
-      tailscale.com/hostname: "grafana-metrics-{{ .Values.env.shortName }}"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: grafana-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: grafana
-  namespace: metrics
-spec:
-  parentRefs:
-    - name: grafana
-  hostnames:
-    - "REDACTED"
-  rules:
-    - backendRefs:
-        - name: grafana
-          port: 3000
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: alertmanager
-  namespace: metrics
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-metrics,tag:env-{{ .Values.env.name }}"
-      tailscale.com/hostname: "alertmanager-metrics-{{ .Values.env.shortName }}"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: alertmanager-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: alertmanager
-  namespace: metrics
-spec:
-  parentRefs:
-    - name: alertmanager
-  hostnames:
-    - "REDACTED"
-  rules:
-    - backendRefs:
-        - name: alertmanager
-          port: 80
 {{- end }}
