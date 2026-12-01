@@ -38,6 +38,7 @@ argo-cd:
         p, team-sec-plat, applications, sync, */*, allow
     params:
       application.operations.selfHealTimeout: "5"
+      server.insecure: "true"
   controller:
     metrics:
       enabled: true
@@ -46,14 +47,6 @@ argo-cd:
   server:
     deploymentAnnotations:
       reloader.stakater.io/auto: "true"
-    service:
-      type: LoadBalancer
-      loadBalancerClass: tailscale
-      annotations:
-        tailscale.com/tags: "tag:k8s,tag:app-argocd,tag:env-{{ .Values.env.name }}"
-        tailscale.com/hostname: "argocd-{{ .Values.env.shortName }}"
-        tailscale.com/proxy-group: ingress
-        external-dns.kubernetes.io/hostname: "argocd.{{ .Values.env.shortName }}REDACTED"
     metrics:
       enabled: true
       serviceMonitor:
