@@ -6,8 +6,10 @@ set -euo pipefail
 validate_manifests() (
     CRD_CATALOG='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
 
-    # CRDs and Slurm resources have no catalog schema.
-    NO_SCHEMA_OK=(CustomResourceDefinition Controller NodeSet RestApi Accounting LoginSet)
+    # CRDs and Slurm resources have no catalog schema. TailscaleGateway is our own
+    # kro.run ResourceGraphDefinition-generated kind (apps/kro) — it will never have
+    # a public schema to validate against.
+    NO_SCHEMA_OK=(CustomResourceDefinition Controller NodeSet RestApi Accounting LoginSet TailscaleGateway)
 
     # The catalog ImageUpdater schema conflicts with our pinned CRD; revisit on upgrade.
     KNOWN_BAD_SCHEMA=(ImageUpdater)

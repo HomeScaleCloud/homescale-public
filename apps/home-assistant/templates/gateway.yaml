@@ -1,125 +1,24 @@
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
+apiVersion: REDACTED/v1alpha1
+kind: TailscaleGateway
 metadata:
-  name: ha
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
+  name: home-assistant
+  namespace: home-assistant
 spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-home-assistant,tag:env-{{ .Values.env.name }}"
-      tailscale.com/hostname: "ha-{{ .Values.env.shortName }}"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "ha.home-assistant.{{ .Values.env.shortName }}REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "ha.home-assistant.{{ .Values.env.shortName }}REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: ha-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: ha
-spec:
-  parentRefs:
+  appName: home-assistant
+  envName: {{ .Values.env.name }}
+  httpsRoutes:
     - name: ha
-  hostnames:
-    - "ha.home-assistant.{{ .Values.env.shortName }}REDACTED"
-  rules:
-    - backendRefs:
-        - name: ha
-          port: 8123
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: homebridge
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-home-assistant,tag:env-{{ .Values.env.name }}"
-      tailscale.com/hostname: "homebridge-{{ .Values.env.shortName }}"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "homebridge.home-assistant.{{ .Values.env.shortName }}REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "homebridge.home-assistant.{{ .Values.env.shortName }}REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: homebridge-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: homebridge
-spec:
-  parentRefs:
+      hostname: "ha.home-assistant.{{ .Values.env.shortName }}REDACTED"
+      tailscaleHostname: "ha-{{ .Values.env.shortName }}"
+      backendService: ha
+      backendPort: 8123
     - name: homebridge
-  hostnames:
-    - "homebridge.home-assistant.{{ .Values.env.shortName }}REDACTED"
-  rules:
-    - backendRefs:
-        - name: homebridge
-          port: 80
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: Gateway
-metadata:
-  name: z2m
-  annotations:
-    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
-spec:
-  gatewayClassName: tailscale
-  infrastructure:
-    annotations:
-      tailscale.com/tags: "tag:k8s,tag:app-home-assistant,tag:env-{{ .Values.env.name }}"
-      tailscale.com/hostname: "z2m-{{ .Values.env.shortName }}"
-      tailscale.com/proxy-group: ingress
-      external-dns.kubernetes.io/hostname: "z2m.home-assistant.{{ .Values.env.shortName }}REDACTED"
-  listeners:
-    - name: https
-      protocol: HTTPS
-      port: 443
-      hostname: "z2m.home-assistant.{{ .Values.env.shortName }}REDACTED"
-      tls:
-        mode: Terminate
-        certificateRefs:
-          - kind: Secret
-            name: z2m-tls
-      allowedRoutes:
-        namespaces:
-          from: Same
----
-apiVersion: gateway.networking.k8s.io/v1
-kind: HTTPRoute
-metadata:
-  name: z2m
-spec:
-  parentRefs:
+      hostname: "homebridge.home-assistant.{{ .Values.env.shortName }}REDACTED"
+      tailscaleHostname: "homebridge-{{ .Values.env.shortName }}"
+      backendService: homebridge
+      backendPort: 80
     - name: z2m
-  hostnames:
-    - "z2m.home-assistant.{{ .Values.env.shortName }}REDACTED"
-  rules:
-    - backendRefs:
-        - name: z2m
-          port: 80
+      hostname: "z2m.home-assistant.{{ .Values.env.shortName }}REDACTED"
+      tailscaleHostname: "z2m-{{ .Values.env.shortName }}"
+      backendService: z2m
+      backendPort: 80
