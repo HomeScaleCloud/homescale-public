@@ -3,6 +3,10 @@ kind: Gateway
 metadata:
   name: prometheus-proxy
   namespace: metrics
+{{- if eq .Values.env.name "production" }}
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
+{{- end }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -16,11 +20,12 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
+      hostname: "prometheus-proxy.metrics.{{ .Values.env.shortName }}REDACTED"
       tls:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: metrics-tls
+            name: prometheus-proxy-tls
       allowedRoutes:
         namespaces:
           from: Same
@@ -54,6 +59,8 @@ kind: Gateway
 metadata:
   name: grafana
   namespace: metrics
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -66,11 +73,12 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
+      hostname: "REDACTED"
       tls:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: metrics-tls
+            name: grafana-tls
       allowedRoutes:
         namespaces:
           from: Same
@@ -95,6 +103,8 @@ kind: Gateway
 metadata:
   name: alertmanager
   namespace: metrics
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -107,11 +117,12 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
+      hostname: "REDACTED"
       tls:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: metrics-tls
+            name: alertmanager-tls
       allowedRoutes:
         namespaces:
           from: Same

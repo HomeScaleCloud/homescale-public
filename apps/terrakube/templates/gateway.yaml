@@ -1,14 +1,18 @@
 {{/*
 All four hostnames used to route through a dedicated nginx pod (now removed) that
-terminated TLS and picked the backend by SNI/Host — see templates/certificate.yaml for
-why that existed. The Gateway below does the same TLS termination + Host-based routing
-natively, so each HTTPRoute now points straight at the real backend Service.
+terminated TLS and picked the backend by SNI/Host. The Gateway below does the same
+TLS termination + Host-based routing natively, so each HTTPRoute now points straight
+at the real backend Service. Each Gateway gets its own dedicated cert-manager-managed
+Certificate (via the cert-manager.io/cluster-issuer annotation, gateway-shim) rather
+than sharing one — cert-manager doesn't support sharing a Secret across Gateways.
 */}}
 apiVersion: gateway.networking.k8s.io/v1
 kind: Gateway
 metadata:
   name: terrakube
   namespace: terrakube
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -26,7 +30,7 @@ spec:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: terrakube-tls
+            name: terrakube-ui-tls
       allowedRoutes:
         namespaces:
           from: Same
@@ -51,6 +55,8 @@ kind: Gateway
 metadata:
   name: terrakube-api
   namespace: terrakube
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -68,7 +74,7 @@ spec:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: terrakube-tls
+            name: terrakube-api-tls
       allowedRoutes:
         namespaces:
           from: Same
@@ -93,6 +99,8 @@ kind: Gateway
 metadata:
   name: terrakube-registry
   namespace: terrakube
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -110,7 +118,7 @@ spec:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: terrakube-tls
+            name: terrakube-registry-tls
       allowedRoutes:
         namespaces:
           from: Same
@@ -135,6 +143,8 @@ kind: Gateway
 metadata:
   name: terrakube-dex
   namespace: terrakube
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -152,7 +162,7 @@ spec:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: terrakube-tls
+            name: terrakube-dex-tls
       allowedRoutes:
         namespaces:
           from: Same

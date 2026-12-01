@@ -3,6 +3,8 @@ kind: Gateway
 metadata:
   name: prometheus
   namespace: metrics
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -15,11 +17,12 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
+      hostname: "REDACTED"
       tls:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: metrics-aggr-tls
+            name: metrics-aggr-prometheus-tls
       allowedRoutes:
         namespaces:
           from: Same
@@ -44,6 +47,8 @@ kind: Gateway
 metadata:
   name: loki
   namespace: metrics
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -56,11 +61,12 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
+      hostname: "REDACTED"
       tls:
         mode: Terminate
         certificateRefs:
           - kind: Secret
-            name: metrics-aggr-tls
+            name: metrics-aggr-loki-tls
       allowedRoutes:
         namespaces:
           from: Same
