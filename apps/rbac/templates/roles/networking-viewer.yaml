@@ -67,6 +67,29 @@ rules:
       - stagednetworkpolicies
       - tiers
     verbs: ["get", "list", "watch"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources:
+      - gatewayclasses
+      - gateways
+      - httproutes
+      - grpcroutes
+      - tcproutes
+      - tlsroutes
+      - udproutes
+      - referencegrants
+      - backendtlspolicies
+      - listenersets
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["kro.run"]
+    resources:
+      - resourcegraphdefinitions
+      - graphs
+      - tailscalegateways
+    verbs: ["get", "list", "watch"]
+  - apiGroups: ["internal.kro.run"]
+    resources:
+      - graphrevisions
+    verbs: ["get", "list", "watch"]
   - apiGroups: ["cilium.io"]
     resources:
       - ciliumbgpadvertisements
