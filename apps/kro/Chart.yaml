@@ -1,0 +1,13 @@
+apiVersion: v2
+name: kro
+description: Helm chart for kro (Kube Resource Orchestrator)
+type: application
+version: 0.1.0
+dependencies:
+  - name: kro
+    version: 0.10.0
+    repository: oci://registry.k8s.io/kro/charts
+annotations:
+  REDACTED/namespace: "kro"
+  REDACTED/sync-wave: "-20"
+  REDACTED/default-deploy: "true"
