@@ -17,15 +17,31 @@ spec:
       annotations:
         checksum/nginx-conf: {{ include (print $.Template.BasePath "/configmap-apiserver-proxy.yaml") . | sha256sum }}
     spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: nginx
-          # Pinned past the nginx2root CVEs disclosed 2026-11-18 (fixed in 1.30.7/1.31.9) —
-          # this config has no http2/http3/mail/resolver so those RCEs don't apply regardless,
-          # but pinning removes any doubt from the floating 1.31-alpine tag's pull timing.
           image: nginx:1.31.10-alpine
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
           ports:
             - name: https
-              containerPort: 443
+              containerPort: 8443
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
           volumeMounts:
             - name: nginx-conf
               mountPath: /etc/nginx/nginx.conf
@@ -37,6 +53,8 @@ spec:
             - name: ca
               mountPath: /ca
               readOnly: true
+            - name: tmp
+              mountPath: /tmp
       volumes:
         - name: nginx-conf
           configMap:
@@ -47,3 +65,6 @@ spec:
         - name: ca
           configMap:
             name: kube-root-ca.crt
+        - name: tmp
+          emptyDir:
+            sizeLimit: 32Mi
