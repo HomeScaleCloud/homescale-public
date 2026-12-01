@@ -6,12 +6,8 @@ headlamp:
   deploymentAnnotations:
     secrets.infisical.com/auto-reload: "true"
     reloader.stakater.io/auto: "true"
-  service:
-    port: 443
   config:
     inClusterContextName: "{{ .Values.env.name }}"
-    tlsCertPath: /headlamp-tls/tls.crt
-    tlsKeyPath: /headlamp-tls/tls.key
     oidc:
       secret:
         create: false
@@ -23,8 +19,6 @@ headlamp:
     extraArgs:
       - "-default-light-theme=homescale"
       - "-default-dark-theme=homescale-dark"
-  probes:
-    scheme: HTTPS
   pluginsManager:
     enabled: true
     configContent: |
@@ -41,9 +35,6 @@ headlamp:
     homescale-theme-plugin-checksum: "{{ printf \"%s%s\" ($.Files.Get \"headlamp/plugins/homescale-theme/dist/main.js\") ($.Files.Get \"headlamp/plugins/homescale-theme/package.json\") | sha256sum }}"
     homescale-favicon-checksum: "{{ printf \"%s%s%s%s\" ($.Files.Get \"headlamp/assets/favicon/favicon.ico\") ($.Files.Get \"headlamp/assets/favicon/favicon.ico.br\") ($.Files.Get \"headlamp/assets/favicon/favicon-16x16.png\") ($.Files.Get \"headlamp/assets/favicon/favicon-32x32.png\") | sha256sum }}"
   volumes:
-    - name: headlamp-tls
-      secret:
-        secretName: headlamp-tls
     - name: homescale-theme-plugin
       configMap:
         name: headlamp-homescale-theme-plugin
@@ -51,9 +42,6 @@ headlamp:
       configMap:
         name: headlamp-favicon
   volumeMounts:
-    - name: headlamp-tls
-      mountPath: /headlamp-tls
-      readOnly: true
     - name: homescale-theme-plugin
       mountPath: /headlamp/plugins/homescale-theme/main.js
       subPath: main.js

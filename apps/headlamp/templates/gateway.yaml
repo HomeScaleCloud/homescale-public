@@ -1,0 +1,54 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: headlamp-tailscale
+  namespace: headlamp
+spec:
+  selector:
+    app.kubernetes.io/name: headlamp
+    app.kubernetes.io/instance: headlamp
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: headlamp
+  namespace: headlamp
+spec:
+  gatewayClassName: tailscale
+  infrastructure:
+    annotations:
+      tailscale.com/tags: "tag:k8s,tag:app-headlamp,tag:env-{{ required "env.name is required" .Values.env.name }}"
+      tailscale.com/hostname: "headlamp-{{ required "env.shortName is required" .Values.env.shortName }}"
+      tailscale.com/proxy-group: ingress
+      external-dns.kubernetes.io/hostname: "console.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      tls:
+        mode: Terminate
+        certificateRefs:
+          - kind: Secret
+            name: headlamp-tls
+      allowedRoutes:
+        namespaces:
+          from: Same
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: headlamp
+  namespace: headlamp
+spec:
+  parentRefs:
+    - name: headlamp
+  hostnames:
+    - "console.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
+  rules:
+    - backendRefs:
+        - name: headlamp-tailscale
+          port: 80
