@@ -54,6 +54,9 @@ spec:
       tcpRouteCount: ${schema.spec.tcpRoutes.size()}
       udpRouteCount: ${schema.spec.udpRoutes.size()}
     additionalPrinterColumns:
+      - name: Ready
+        type: string
+        jsonPath: '.status.conditions[?(@.type=="Ready")].status'
       - name: Https
         type: integer
         jsonPath: .status.httpsRouteCount
@@ -63,6 +66,9 @@ spec:
       - name: Udp
         type: integer
         jsonPath: .status.udpRouteCount
+      - name: Age
+        type: date
+        jsonPath: .metadata.creationTimestamp
   resources:
     - id: gateways
       forEach:
