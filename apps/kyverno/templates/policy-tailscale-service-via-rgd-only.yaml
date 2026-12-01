@@ -33,7 +33,7 @@ spec:
     - name: not-kube-apiserver-proxy-exception
       expression: >-
         !(object.metadata.namespace == 'tailscale' && object.metadata.name == 'kube-apiserver-proxy')
-  validationActions: [Audit]
+  validationActions: [Deny]
   validations:
     - expression: >-
         has(object.metadata.ownerReferences) &&

@@ -6,14 +6,9 @@ every tailscale-class Gateway must come from the tailscale-gateway KRO RGD
 gets a consistent set of Tailscale tags, a dedicated cert-manager-managed cert, and
 Host-based routing without each app reinventing that wiring.
 
-validationActions is Audit, not Deny, until this is verified live: kro's own docs
-don't confirm whether the kro.run/owned and app.kubernetes.io/managed-by=kro labels
-it sets on generated resources are present at admission time (CREATE) versus patched
-on shortly after. If they're not present at CREATE, a Deny here would reject the
-RGD's own generated Gateways - including every Gateway converted to use this RGD -
-which is the one failure mode that would be hardest to untangle, since it'd look
-like the RGD itself is broken. Check `kubectl get gateway <any> -o yaml` for both
-labels after the RGD creates one, then flip this to Deny.
+Verified live (confirmed kro.run/owned and app.kubernetes.io/managed-by=kro are
+present on generated Gateways at CREATE time) across every migrated app - flipped
+from Audit to Deny.
 
 One explicit exception: non-production clusters' metrics/prometheus-proxy Gateway stays
 hand-written (plain HTTP, no cert-manager) since the RGD only does HTTPS/TCP/UDP - see
@@ -38,7 +33,7 @@ spec:
       expression: >-
         !(object.metadata.namespace == 'metrics' && object.metadata.name == 'prometheus-proxy' &&
           object.spec.listeners.exists(l, l.protocol == 'HTTP'))
-  validationActions: [Audit]
+  validationActions: [Deny]
   validations:
     - expression: >-
         has(object.metadata.labels) &&
