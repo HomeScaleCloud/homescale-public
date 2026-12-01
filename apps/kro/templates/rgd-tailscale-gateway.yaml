@@ -16,6 +16,8 @@ spec:
     kind: TailscaleGateway
     group: REDACTED
     scope: Namespaced
+    shortNames:
+      - tsgw
     types:
       Route:
         name: string | required=true
@@ -44,9 +46,23 @@ spec:
       appName: string | required=true
       envName: string | required=true
       certIssuer: string | default="letsencrypt"
-      httpsRoutes: "[]Route"
-      tcpRoutes: "[]TcpRoute"
-      udpRoutes: "[]UdpRoute"
+      httpsRoutes: "[]Route | default=[]"
+      tcpRoutes: "[]TcpRoute | default=[]"
+      udpRoutes: "[]UdpRoute | default=[]"
+    status:
+      httpsRouteCount: ${schema.spec.httpsRoutes.size()}
+      tcpRouteCount: ${schema.spec.tcpRoutes.size()}
+      udpRouteCount: ${schema.spec.udpRoutes.size()}
+    additionalPrinterColumns:
+      - name: Https
+        type: integer
+        jsonPath: .status.httpsRouteCount
+      - name: Tcp
+        type: integer
+        jsonPath: .status.tcpRouteCount
+      - name: Udp
+        type: integer
+        jsonPath: .status.udpRouteCount
   resources:
     - id: gateways
       forEach:
