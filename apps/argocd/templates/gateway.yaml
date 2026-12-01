@@ -1,8 +1,10 @@
 {{/*
 argocd-server runs with server.insecure: true (values.yaml) so it serves plain HTTP
 on its "http" service port instead of self-terminating TLS — this Gateway does that
-instead, using the same argocd-server-tls cert-manager secret the server used to pick
-up automatically by name convention.
+instead. The cert-manager.io/cluster-issuer annotation below (cert-manager's
+gateway-shim, apps/cert-manager's config.gatewayAPI.enabled) auto-manages the
+argocd-server-tls Certificate for this listener's certificateRefs — no separate
+Certificate resource needed, since this is the only Gateway targeting that secret.
 
 Not wired up: native gRPC (the h2c servicePortHttp2 the chart supports for exactly this
 Gateway API scenario). The web UI uses grpc-web over plain HTTP/1.1 and is unaffected,
@@ -14,6 +16,8 @@ kind: Gateway
 metadata:
   name: argocd
   namespace: argocd
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -26,6 +30,7 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
+      hostname: "argocd.{{ .Values.env.shortName }}REDACTED"
       tls:
         mode: Terminate
         certificateRefs:

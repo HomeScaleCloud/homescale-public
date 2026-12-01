@@ -17,6 +17,8 @@ kind: Gateway
 metadata:
   name: headlamp
   namespace: headlamp
+  annotations:
+    cert-manager.io/cluster-issuer: {{ .Values.certIssuer | default "letsencrypt" }}
 spec:
   gatewayClassName: tailscale
   infrastructure:
@@ -29,6 +31,7 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
+      hostname: "console.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED"
       tls:
         mode: Terminate
         certificateRefs:
