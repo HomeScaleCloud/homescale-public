@@ -33,6 +33,11 @@ misconfigurations:
     paths:
       - "apps/rbac/templates/roles/workloads-admin.yaml"
     statement: "Intentional: operators need exec access for debugging"
+  - id: KSV-0046
+    paths:
+      - "apps/rbac/templates/roles/networking-admin.yaml"
+      - "apps/rbac/templates/roles/networking-viewer.yaml"
+    statement: "Intentional: REDACTED is this repo's own CRD group for RGD-backed APIs (apps/kro); wildcarding resources here means future REDACTED CRDs get RBAC automatically with no repo change needed. networking-admin is purpose-built and bound only to sg-k8s-admin (same reasoning as the existing KSV-0045 entry); networking-viewer only grants get/list/watch"
   - id: KSV-0056
     paths:
       - "apps/rbac/templates/roles/networking-admin.yaml"

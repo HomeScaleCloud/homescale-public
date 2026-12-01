@@ -11,6 +11,7 @@ spec:
   schema:
     apiVersion: v1alpha1
     kind: TailscaleGateway
+    group: REDACTED
     scope: Namespaced
     types:
       Route:

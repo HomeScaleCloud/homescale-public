@@ -84,7 +84,9 @@ rules:
     resources:
       - resourcegraphdefinitions
       - graphs
-      - tailscalegateways
+    verbs: ["*"]
+  - apiGroups: ["REDACTED"]
+    resources: ["*"]
     verbs: ["*"]
   - apiGroups: ["internal.kro.run"]
     resources:
