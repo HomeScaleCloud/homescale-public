@@ -12,3 +12,6 @@ rules:
   - apiGroups: ["secrets.infisical.com"]
     resources: ["infisicalsecrets"]
     verbs: ["get", "list", "watch"]
+  - apiGroups: ["gateway.networking.k8s.io"]
+    resources: ["gateways"]
+    verbs: ["get", "list", "watch"]
