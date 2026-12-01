@@ -156,15 +156,14 @@ spec:
         metadata:
           name: ${route.name}
           namespace: ${schema.metadata.namespace}
-          annotations:
-            external-dns.kubernetes.io/hostname: ${route.hostname}
         spec:
           gatewayClassName: tailscale
           infrastructure:
             annotations: '${route.?extraAnnotations.orValue({}).merge({"tailscale.com/tags": "tag:k8s,tag:app-" +
               schema.spec.appName + ",tag:env-" + schema.spec.envName,
               "tailscale.com/hostname": route.tailscaleHostname,
-              "tailscale.com/proxy-group": "ingress"})}'
+              "tailscale.com/proxy-group": "ingress",
+              "external-dns.kubernetes.io/hostname": route.hostname})}'
           listeners:
             - name: tcp
               protocol: TCP
@@ -201,15 +200,14 @@ spec:
         metadata:
           name: ${route.name}
           namespace: ${schema.metadata.namespace}
-          annotations:
-            external-dns.kubernetes.io/hostname: ${route.hostname}
         spec:
           gatewayClassName: tailscale
           infrastructure:
             annotations: '${route.?extraAnnotations.orValue({}).merge({"tailscale.com/tags": "tag:k8s,tag:app-" +
               schema.spec.appName + ",tag:env-" + schema.spec.envName,
               "tailscale.com/hostname": route.tailscaleHostname,
-              "tailscale.com/proxy-group": "ingress"})}'
+              "tailscale.com/proxy-group": "ingress",
+              "external-dns.kubernetes.io/hostname": route.hostname})}'
           listeners:
             - name: udp
               protocol: UDP
