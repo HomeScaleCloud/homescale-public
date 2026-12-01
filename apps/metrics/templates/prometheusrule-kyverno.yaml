@@ -1,0 +1,108 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: kyverno-rules
+  namespace: metrics
+spec:
+  groups:
+    - name: kyverno.admission
+      rules:
+        - alert: KyvernoAdmissionHighLatency
+          annotations:
+            summary: Kyverno admission review p99 latency is elevated
+            description: >-
+              Admission review p99 latency on cluster {{ "{{" }}$labels.cluster{{ "}}" }} is
+              {{ "{{" }}$value | humanizeDuration{{ "}}" }}, above the 1s threshold. Kubernetes
+              webhooks hard-timeout at 10s.
+            runbook_url: "https://REDACTED/runbooks/kyverno-admission-high-latency/"
+            dashboard_url: "https://REDACTED/d/kyverno"
+          expr: >-
+            histogram_quantile(0.99,
+              sum(rate(kyverno_admission_review_duration_seconds_bucket[5m])) by (le, cluster)
+            ) > 1
+          for: 5m
+          labels:
+            severity: warning
+
+        - alert: KyvernoAdmissionCriticalLatency
+          annotations:
+            summary: Kyverno admission review p99 latency is critically high
+            description: >-
+              Admission review p99 latency on cluster {{ "{{" }}$labels.cluster{{ "}}" }} is
+              {{ "{{" }}$value | humanizeDuration{{ "}}" }}, above the 5s threshold. Kubernetes
+              webhooks hard-timeout at 10s - resource creates/updates cluster-wide may
+              start failing.
+            runbook_url: "https://REDACTED/runbooks/kyverno-admission-critical-latency/"
+            dashboard_url: "https://REDACTED/d/kyverno"
+          expr: >-
+            histogram_quantile(0.99,
+              sum(rate(kyverno_admission_review_duration_seconds_bucket[5m])) by (le, cluster)
+            ) > 5
+          for: 5m
+          labels:
+            severity: critical
+
+    - name: kyverno.policy
+      rules:
+        - alert: KyvernoPolicyExecutionHighLatency
+          annotations:
+            summary: Kyverno policy execution p99 latency is elevated
+            description: >-
+              {{ "{{" }}$labels.policy_name{{ "}}" }} p99 execution latency on cluster
+              {{ "{{" }}$labels.cluster{{ "}}" }} is {{ "{{" }}$value | humanizeDuration{{ "}}" }}.
+            runbook_url: "https://REDACTED/runbooks/kyverno-policy-execution-high-latency/"
+            dashboard_url: "https://REDACTED/d/kyverno"
+          expr: >-
+            histogram_quantile(0.99,
+              sum(rate(kyverno_validating_policy_execution_duration_seconds_bucket[5m])) by (le, policy_name, cluster)
+            ) > 0.5
+          for: 5m
+          labels:
+            severity: warning
+
+        - alert: KyvernoPolicyHighRejectionRate
+          annotations:
+            summary: '{{ "{{" }}$labels.policy_name{{ "}}" }} is rejecting a high percentage of requests'
+            description: >-
+              {{ "{{" }}$labels.policy_name{{ "}}" }} (Deny mode) on cluster
+              {{ "{{" }}$labels.cluster{{ "}}" }} has rejected
+              {{ "{{" }}$value | humanizePercentage{{ "}}" }} of the requests it validated
+              over the last 5 minutes. Whatever's creating/updating resources this
+              policy matches is actively being blocked.
+            runbook_url: "https://REDACTED/runbooks/kyverno-policy-high-rejection-rate/"
+            dashboard_url: "https://REDACTED/d/kyverno"
+          expr: >-
+            (
+              sum by (policy_name, policy_namespace, cluster) (increase(kyverno_validating_policy_results_total{execution_cause="admission_request", policy_validation_mode="Deny", result="fail"}[5m]))
+              /
+              sum by (policy_name, policy_namespace, cluster) (increase(kyverno_validating_policy_results_total{execution_cause="admission_request", policy_validation_mode="Deny"}[5m]))
+            ) > 0.5
+            and
+            sum by (policy_name, policy_namespace, cluster) (increase(kyverno_validating_policy_results_total{execution_cause="admission_request", policy_validation_mode="Deny"}[5m])) >= 5
+          for: 5m
+          labels:
+            severity: critical
+
+        - alert: KyvernoPolicyHighViolationRate
+          annotations:
+            summary: '{{ "{{" }}$labels.policy_name{{ "}}" }} is logging a high percentage of violations'
+            description: >-
+              {{ "{{" }}$labels.policy_name{{ "}}" }} (Audit mode) on cluster
+              {{ "{{" }}$labels.cluster{{ "}}" }} has logged
+              {{ "{{" }}$value | humanizePercentage{{ "}}" }} of the requests it validated
+              over the last 5 minutes as violations. Nothing is being blocked yet (Audit
+              mode), but this is worth investigating before flipping this policy to Deny,
+              or may indicate drift in whatever it matches.
+            runbook_url: "https://REDACTED/runbooks/kyverno-policy-high-violation-rate/"
+            dashboard_url: "https://REDACTED/d/kyverno"
+          expr: >-
+            (
+              sum by (policy_name, policy_namespace, cluster) (increase(kyverno_validating_policy_results_total{execution_cause="admission_request", policy_validation_mode="Audit", result="fail"}[5m]))
+              /
+              sum by (policy_name, policy_namespace, cluster) (increase(kyverno_validating_policy_results_total{execution_cause="admission_request", policy_validation_mode="Audit"}[5m]))
+            ) > 0.5
+            and
+            sum by (policy_name, policy_namespace, cluster) (increase(kyverno_validating_policy_results_total{execution_cause="admission_request", policy_validation_mode="Audit"}[5m])) >= 5
+          for: 5m
+          labels:
+            severity: warning

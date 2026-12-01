@@ -40,6 +40,12 @@ nav:
       - Overview: runbooks/index.md
       - ArgoCD:
           - ArgoAppStuck: runbooks/argo-app-stuck.md
+      - Kyverno:
+          - KyvernoAdmissionHighLatency: runbooks/kyverno-admission-high-latency.md
+          - KyvernoAdmissionCriticalLatency: runbooks/kyverno-admission-critical-latency.md
+          - KyvernoPolicyExecutionHighLatency: runbooks/kyverno-policy-execution-high-latency.md
+          - KyvernoPolicyHighRejectionRate: runbooks/kyverno-policy-high-rejection-rate.md
+          - KyvernoPolicyHighViolationRate: runbooks/kyverno-policy-high-violation-rate.md
       - Metrics Aggregator:
           - MetricsAggregatorIngestionStopped: runbooks/metrics-aggregator-ingestion-stopped.md
           - ClusterMetricsMissing: runbooks/cluster-metrics-missing.md

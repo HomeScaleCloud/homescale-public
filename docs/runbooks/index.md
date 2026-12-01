@@ -8,6 +8,16 @@ Runbooks for alerts fired by Prometheus. Each alert links back to this page via 
 |-------|----------|
 | [ArgoAppStuck](argo-app-stuck.md) | warning |
 
+## Kyverno
+
+| Alert | Severity |
+|-------|----------|
+| [KyvernoAdmissionCriticalLatency](kyverno-admission-critical-latency.md) | critical |
+| [KyvernoPolicyHighRejectionRate](kyverno-policy-high-rejection-rate.md) | critical |
+| [KyvernoAdmissionHighLatency](kyverno-admission-high-latency.md) | warning |
+| [KyvernoPolicyExecutionHighLatency](kyverno-policy-execution-high-latency.md) | warning |
+| [KyvernoPolicyHighViolationRate](kyverno-policy-high-violation-rate.md) | warning |
+
 ## Metrics Aggregator
 
 | Alert | Severity |
