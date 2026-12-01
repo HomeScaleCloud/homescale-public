@@ -1,7 +1,10 @@
 {{/*
-Generates one Gateway + HTTPRoute pair per entry in `routes`, replacing the
-hand-written Gateway/HTTPRoute pairs apps used to carry individually. Always
-HTTPS, always cert-manager gateway-shim-managed.
+Generates one Gateway + HTTPRoute pair per entry in `httpsRoutes` (always HTTPS,
+cert-manager gateway-shim-managed), one Gateway + TCPRoute pair per entry in
+`tcpRoutes`, and one Gateway + UDPRoute pair per entry in `udpRoutes` (both
+plain, no TLS) - for apps like Minecraft that need raw TCP/UDP instead of
+HTTP semantics. Replaces the hand-written Gateway/HTTPRoute pairs and
+tailscale LoadBalancer Services apps used to carry individually.
 */}}
 apiVersion: kro.run/v1alpha1
 kind: ResourceGraphDefinition
@@ -20,15 +23,34 @@ spec:
         tailscaleHostname: string | required=true
         backendService: string | required=true
         backendPort: integer | required=true
+        extraAnnotations: "map[string]string"
+      TcpRoute:
+        name: string | required=true
+        hostname: string | required=true
+        tailscaleHostname: string | required=true
+        backendService: string | required=true
+        backendPort: integer | required=true
+        listenPort: integer | required=true
+        extraAnnotations: "map[string]string"
+      UdpRoute:
+        name: string | required=true
+        hostname: string | required=true
+        tailscaleHostname: string | required=true
+        backendService: string | required=true
+        backendPort: integer | required=true
+        listenPort: integer | required=true
+        extraAnnotations: "map[string]string"
     spec:
       appName: string | required=true
       envName: string | required=true
       certIssuer: string | default="letsencrypt"
-      routes: "[]Route"
+      httpsRoutes: "[]Route"
+      tcpRoutes: "[]TcpRoute"
+      udpRoutes: "[]UdpRoute"
   resources:
     - id: gateways
       forEach:
-        - route: ${schema.spec.routes}
+        - route: ${schema.spec.httpsRoutes}
       template:
         apiVersion: gateway.networking.k8s.io/v1
         kind: Gateway
@@ -40,11 +62,11 @@ spec:
         spec:
           gatewayClassName: tailscale
           infrastructure:
-            annotations:
-              tailscale.com/tags: "tag:k8s,tag:app-${schema.spec.appName},tag:env-${schema.spec.envName}"
-              tailscale.com/hostname: ${route.tailscaleHostname}
-              tailscale.com/proxy-group: ingress
-              external-dns.kubernetes.io/hostname: ${route.hostname}
+            annotations: '${route.?extraAnnotations.orValue({}).merge({"tailscale.com/tags": "tag:k8s,tag:app-" +
+              schema.spec.appName + ",tag:env-" + schema.spec.envName,
+              "tailscale.com/hostname": route.tailscaleHostname,
+              "tailscale.com/proxy-group": "ingress",
+              "external-dns.kubernetes.io/hostname": route.hostname})}'
           listeners:
             - name: https
               protocol: HTTPS
@@ -60,7 +82,7 @@ spec:
                   from: Same
     - id: httproutes
       forEach:
-        - route: ${schema.spec.routes}
+        - route: ${schema.spec.httpsRoutes}
       template:
         apiVersion: gateway.networking.k8s.io/v1
         kind: HTTPRoute
@@ -72,6 +94,88 @@ spec:
             - name: ${route.name}
           hostnames:
             - ${route.hostname}
+          rules:
+            - backendRefs:
+                - name: ${route.backendService}
+                  port: ${route.backendPort}
+    - id: tcpgateways
+      forEach:
+        - route: ${schema.spec.tcpRoutes}
+      template:
+        apiVersion: gateway.networking.k8s.io/v1
+        kind: Gateway
+        metadata:
+          name: ${route.name}
+          namespace: ${schema.metadata.namespace}
+          annotations:
+            external-dns.kubernetes.io/hostname: ${route.hostname}
+        spec:
+          gatewayClassName: tailscale
+          infrastructure:
+            annotations: '${route.?extraAnnotations.orValue({}).merge({"tailscale.com/tags": "tag:k8s,tag:app-" +
+              schema.spec.appName + ",tag:env-" + schema.spec.envName,
+              "tailscale.com/hostname": route.tailscaleHostname,
+              "tailscale.com/proxy-group": "ingress"})}'
+          listeners:
+            - name: tcp
+              protocol: TCP
+              port: ${route.listenPort}
+              allowedRoutes:
+                namespaces:
+                  from: Same
+    - id: tcproutes
+      forEach:
+        - route: ${schema.spec.tcpRoutes}
+      template:
+        apiVersion: gateway.networking.k8s.io/v1
+        kind: TCPRoute
+        metadata:
+          name: ${route.name}
+          namespace: ${schema.metadata.namespace}
+        spec:
+          parentRefs:
+            - name: ${route.name}
+          rules:
+            - backendRefs:
+                - name: ${route.backendService}
+                  port: ${route.backendPort}
+    - id: udpgateways
+      forEach:
+        - route: ${schema.spec.udpRoutes}
+      template:
+        apiVersion: gateway.networking.k8s.io/v1
+        kind: Gateway
+        metadata:
+          name: ${route.name}
+          namespace: ${schema.metadata.namespace}
+          annotations:
+            external-dns.kubernetes.io/hostname: ${route.hostname}
+        spec:
+          gatewayClassName: tailscale
+          infrastructure:
+            annotations: '${route.?extraAnnotations.orValue({}).merge({"tailscale.com/tags": "tag:k8s,tag:app-" +
+              schema.spec.appName + ",tag:env-" + schema.spec.envName,
+              "tailscale.com/hostname": route.tailscaleHostname,
+              "tailscale.com/proxy-group": "ingress"})}'
+          listeners:
+            - name: udp
+              protocol: UDP
+              port: ${route.listenPort}
+              allowedRoutes:
+                namespaces:
+                  from: Same
+    - id: udproutes
+      forEach:
+        - route: ${schema.spec.udpRoutes}
+      template:
+        apiVersion: gateway.networking.k8s.io/v1
+        kind: UDPRoute
+        metadata:
+          name: ${route.name}
+          namespace: ${schema.metadata.namespace}
+        spec:
+          parentRefs:
+            - name: ${route.name}
           rules:
             - backendRefs:
                 - name: ${route.backendService}
