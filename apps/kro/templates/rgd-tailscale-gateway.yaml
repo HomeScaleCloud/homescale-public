@@ -53,6 +53,13 @@ spec:
       httpsRouteCount: ${schema.spec.httpsRoutes.size()}
       tcpRouteCount: ${schema.spec.tcpRoutes.size()}
       udpRouteCount: ${schema.spec.udpRoutes.size()}
+      certificates: '${httpscertificates.map(cert, {"name": cert.metadata.name, "ready": cert.status.conditions.exists(c, c.type == "Ready" && c.status == "True")})}'
+      httpsGateways: '${gateways.map(g, {"name": g.metadata.name, "programmed": g.status.conditions.exists(c, c.type == "Programmed" && c.status == "True")})}'
+      httpsRoutes: '${httproutes.map(r, {"name": r.metadata.name, "accepted": r.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True"))})}'
+      tcpGateways: '${tcpgateways.map(g, {"name": g.metadata.name, "programmed": g.status.conditions.exists(c, c.type == "Programmed" && c.status == "True")})}'
+      tcpRoutes: '${tcproutes.map(r, {"name": r.metadata.name, "accepted": r.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True"))})}'
+      udpGateways: '${udpgateways.map(g, {"name": g.metadata.name, "programmed": g.status.conditions.exists(c, c.type == "Programmed" && c.status == "True")})}'
+      udpRoutes: '${udproutes.map(r, {"name": r.metadata.name, "accepted": r.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True"))})}'
     additionalPrinterColumns:
       - name: Ready
         type: string
@@ -70,6 +77,24 @@ spec:
         type: date
         jsonPath: .metadata.creationTimestamp
   resources:
+    - id: httpscertificates
+      forEach:
+        - route: ${schema.spec.httpsRoutes}
+      template:
+        apiVersion: cert-manager.io/v1
+        kind: Certificate
+        metadata:
+          name: ${route.name}-tls
+          namespace: ${schema.metadata.namespace}
+        spec:
+          secretName: ${route.name}-tls
+          issuerRef:
+            name: ${schema.spec.certIssuer}
+            kind: ClusterIssuer
+          dnsNames:
+            - ${route.hostname}
+      readyWhen:
+        - ${each.status.conditions.exists(c, c.type == "Ready" && c.status == "True")}
     - id: gateways
       forEach:
         - route: ${schema.spec.httpsRoutes}
@@ -79,8 +104,6 @@ spec:
         metadata:
           name: ${route.name}
           namespace: ${schema.metadata.namespace}
-          annotations:
-            cert-manager.io/cluster-issuer: ${schema.spec.certIssuer}
         spec:
           gatewayClassName: tailscale
           infrastructure:
@@ -102,6 +125,8 @@ spec:
               allowedRoutes:
                 namespaces:
                   from: Same
+      readyWhen:
+        - ${each.status.conditions.exists(c, c.type == "Programmed" && c.status == "True")}
     - id: httproutes
       forEach:
         - route: ${schema.spec.httpsRoutes}
@@ -120,6 +145,8 @@ spec:
             - backendRefs:
                 - name: ${route.backendService}
                   port: ${route.backendPort}
+      readyWhen:
+        - ${each.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}
     - id: tcpgateways
       forEach:
         - route: ${schema.spec.tcpRoutes}
@@ -145,6 +172,8 @@ spec:
               allowedRoutes:
                 namespaces:
                   from: Same
+      readyWhen:
+        - ${each.status.conditions.exists(c, c.type == "Programmed" && c.status == "True")}
     - id: tcproutes
       forEach:
         - route: ${schema.spec.tcpRoutes}
@@ -161,6 +190,8 @@ spec:
             - backendRefs:
                 - name: ${route.backendService}
                   port: ${route.backendPort}
+      readyWhen:
+        - ${each.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}
     - id: udpgateways
       forEach:
         - route: ${schema.spec.udpRoutes}
@@ -186,6 +217,8 @@ spec:
               allowedRoutes:
                 namespaces:
                   from: Same
+      readyWhen:
+        - ${each.status.conditions.exists(c, c.type == "Programmed" && c.status == "True")}
     - id: udproutes
       forEach:
         - route: ${schema.spec.udpRoutes}
@@ -202,3 +235,5 @@ spec:
             - backendRefs:
                 - name: ${route.backendService}
                   port: ${route.backendPort}
+      readyWhen:
+        - ${each.status.parents.exists(p, p.conditions.exists(c, c.type == "Accepted" && c.status == "True"))}
