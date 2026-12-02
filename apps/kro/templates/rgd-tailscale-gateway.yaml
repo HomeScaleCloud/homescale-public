@@ -50,6 +50,9 @@ spec:
       tcpRoutes: "[]TcpRoute | default=[]"
       udpRoutes: "[]UdpRoute | default=[]"
     status:
+      ips: '${(gateways.filter(g, g.status.?addresses.orValue([]).size() > 0).map(g, g.status.addresses[0].value)) +
+        (tcpgateways.filter(g, g.status.?addresses.orValue([]).size() > 0).map(g, g.status.addresses[0].value)) +
+        (udpgateways.filter(g, g.status.?addresses.orValue([]).size() > 0).map(g, g.status.addresses[0].value))}'
       httpsRouteCount: ${schema.spec.httpsRoutes.size()}
       tcpRouteCount: ${schema.spec.tcpRoutes.size()}
       udpRouteCount: ${schema.spec.udpRoutes.size()}
@@ -64,6 +67,9 @@ spec:
       - name: Ready
         type: string
         jsonPath: '.status.conditions[?(@.type=="Ready")].status'
+      - name: IP
+        type: string
+        jsonPath: .status.ips
       - name: Https
         type: integer
         jsonPath: .status.httpsRouteCount
