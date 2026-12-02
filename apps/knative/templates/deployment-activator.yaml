@@ -35,7 +35,7 @@ spec:
         runAsNonRoot: true
       containers:
       - name: activator
-        image: gcr.io/knative-releases/knative.dev/serving/cmd/activator@sha256:986b7623548a759d9736e59512f1fceee7beb3cd5c39093b95d17d77f818308a
+        image: gcr.io/knative-releases/knative.dev/serving/cmd/activator@sha256:f76dc52d6d8905c8c6c488509246ba8c7d7fcff78c52f826937c59ab567d755e
         resources:
           requests:
             cpu: 300m
