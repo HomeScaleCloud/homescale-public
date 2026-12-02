@@ -18,6 +18,14 @@ terrakube:
       existingSecret: terrakube-api-secrets  # pragma: allowlist secret
       secretKeys:
         userPasswordKey: DatasourcePassword  # pragma: allowlist secret
+    primary:
+      resources:
+        requests:
+          cpu: 250m
+          memory: 512Mi
+        limits:
+          cpu: "1"
+          memory: 1Gi
 
   minio:
     auth:
@@ -80,6 +88,13 @@ terrakube:
     podAnnotations:
       reloader.stakater.io/auto: "true"
     serviceAccountName: terrakube-executor
+    resources:
+      requests:
+        cpu: 250m
+        memory: 512Mi
+      limits:
+        cpu: "2"
+        memory: 2Gi
 
   registry:
     existingSecret: true
