@@ -2,6 +2,7 @@ env:
   name: "{{ .Values.env.name }}"
 kyverno:
   admissionController:
+    replicas: 2
     serviceMonitor:
       enabled: true
   backgroundController:
