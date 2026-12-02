@@ -13,6 +13,10 @@ dependencies:
   - name: alloy
     version: 1.16.0
     repository: https://grafana.github.io/helm-charts
+  - name: grafana-mcp
+    version: 0.38.0
+    repository: https://grafana-community.github.io/helm-charts
+    condition: grafanaMcpEnabled
 annotations:
   REDACTED/namespace: "metrics"
   REDACTED/default-deploy: "true"

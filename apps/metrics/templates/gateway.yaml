@@ -24,6 +24,11 @@ spec:
       tailscaleHostname: "alertmanager-metrics-{{ .Values.env.shortName }}"
       backendService: alertmanager
       backendPort: 80
+    - name: grafana-mcp
+      hostname: "REDACTED"
+      tailscaleHostname: "grafana-mcp-metrics-{{ .Values.env.shortName }}"
+      backendService: grafana-mcp
+      backendPort: 80
 {{- else }}
 {{/*
 Non-production clusters skip cert-manager entirely and serve prometheus-proxy over

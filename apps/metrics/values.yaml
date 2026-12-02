@@ -361,6 +361,7 @@ metrics-server:
     enabled: true
   serviceMonitor:
     enabled: true
+grafanaMcpEnabled: false
 alloy:
   alloy:
     configMap:

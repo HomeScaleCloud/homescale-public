@@ -172,6 +172,13 @@ spec:
                         name: Microsoft
                         allow_sign_up: true
                         scopes: "openid email profile"
+                      auth.jwt:
+                        enabled: true
+                        header_name: Authorization
+                        email_attribute_path: email
+                        jwk_set_url: "https://login.microsoftonline.com/REDACTED/discovery/v2.0/keys"
+                        auto_sign_up: false
+                        skip_org_role_sync: true
                     envFromSecret: grafana-oauth  # pragma: allowlist secret
                     persistence:
                       enabled: true
@@ -305,6 +312,70 @@ spec:
                             resources:
                               requests:
                                 storage: 2Gi
+                grafanaMcpEnabled: true
+                grafana-mcp:
+                  fullnameOverride: grafana-mcp
+                  grafana:
+                    url: "http://grafana.metrics.svc.cluster.local:3000"
+                  env:
+                    GRAFANA_FORWARD_HEADERS: "Authorization"
+                  extraArgs:
+                    - --transport=streamable-http
+                    - --require-user-credentials
+                  service:
+                    extraPorts:
+                      - name: pomerium
+                        port: 80
+                        targetPort: pomerium
+                        protocol: TCP
+                  volumes:
+                    - name: pomerium-config
+                      secret:
+                        secretName: pomerium-grafana-mcp  # pragma: allowlist secret
+                        items:
+                          - key: config.yaml
+                            path: config.yaml
+                  extraContainers:
+                    - name: pomerium
+                      image: pomerium/pomerium:v0.34.1
+                      args:
+                        - -config=/pomerium/config.yaml
+                      ports:
+                        - name: pomerium
+                          containerPort: 8080
+                          protocol: TCP
+                      env:
+                        - name: ADDRESS
+                          value: ":8080"
+                        - name: INSECURE_SERVER
+                          value: "true"
+                        - name: DATABROKER_STORAGE_TYPE
+                          value: "memory"
+                        - name: AUTHENTICATE_SERVICE_URL
+                          value: "https://REDACTED"
+                        - name: IDP_PROVIDER
+                          value: "azure"
+                        - name: IDP_PROVIDER_URL
+                          value: "https://login.microsoftonline.com/REDACTED/v2.0"
+                      envFrom:
+                        - secretRef:
+                            name: pomerium-grafana-mcp  # pragma: allowlist secret
+                      volumeMounts:
+                        - name: pomerium-config
+                          mountPath: /pomerium
+                          readOnly: true
+                      securityContext:
+                        runAsNonRoot: true
+                        runAsUser: 1000
+                        allowPrivilegeEscalation: false
+                        capabilities:
+                          drop: ["ALL"]
+                      readinessProbe:
+                        tcpSocket:
+                          port: pomerium
+                      livenessProbe:
+                        tcpSocket:
+                          port: pomerium
             metrics-aggr:
               deploy: true
               values:
