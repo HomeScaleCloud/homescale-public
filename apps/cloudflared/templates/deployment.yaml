@@ -2,6 +2,8 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: cloudflared
+  annotations:
+    reloader.stakater.io/auto: "true"
 spec:
   replicas: 2
   selector:
