@@ -16,7 +16,6 @@ kube-prometheus-stack:
       enabled: true
     grafana.ini:
       server:
-        http_port: 3000
         domain: "grafana.metrics.{{ .Values.env.shortName }}REDACTED"
         root_url: "https://grafana.metrics.{{ .Values.env.shortName }}REDACTED"
       auth:
@@ -43,10 +42,6 @@ kube-prometheus-stack:
     adminPassword: ""
     deploymentStrategy:
       type: Recreate
-    readinessProbe:
-      httpGet:
-        path: /api/health
-        port: 3000
     livenessProbe:
       httpGet:
         path: /api/health
@@ -127,7 +122,7 @@ kube-prometheus-stack:
         datasources:
           - name: Prometheus
             type: prometheus
-            url: http://prometheus.metrics.svc.cluster.local:9090
+            url: http://metrics-kube-prometheus-st-prometheus.metrics.svc.cluster.local:9090
             isDefault: true
             uid: prometheus
             jsonData:
@@ -135,7 +130,7 @@ kube-prometheus-stack:
               timeInterval: 30s
           - name: Loki
             type: loki
-            url: http://loki.metrics.svc.cluster.local:3100
+            url: http://metrics-loki.metrics.svc.cluster.local:3100
             uid: loki
             jsonData:
               maxLines: 1000
@@ -158,7 +153,6 @@ kube-prometheus-stack:
       receivers:
         - name: "null"
     alertmanagerSpec:
-      alertmanagerConfigSelector: {}
       alertmanagerConfigMatcherStrategy:
         type: None
       storage:
@@ -515,7 +509,7 @@ grafanaMcpEnabled: true
 grafana-mcp:
   fullnameOverride: grafana-mcp
   grafana:
-    url: "http://grafana.metrics.svc.cluster.local:3000"
+    url: "http://metrics-grafana.metrics.svc.cluster.local:80"
   env:
     GRAFANA_FORWARD_HEADERS: "Authorization"
   extraArgs:
@@ -523,7 +517,7 @@ grafana-mcp:
     - --require-user-credentials
   allowedHosts:
     extra:
-      - "mcp.metrics.{{ .Values.env.shortName }}REDACTED"
+      - "grafana.mcp.metrics.{{ .Values.env.shortName }}REDACTED"
   service:
     extraPorts:
       - name: pomerium
@@ -554,7 +548,7 @@ grafana-mcp:
         - name: DATABROKER_STORAGE_TYPE
           value: "memory"
         - name: AUTHENTICATE_SERVICE_URL
-          value: "https://auth.mcp.metrics.{{ .Values.env.shortName }}REDACTED"
+          value: "https://mcp.metrics.{{ .Values.env.shortName }}REDACTED"
         - name: IDP_PROVIDER
           value: "azure"
         - name: IDP_PROVIDER_URL
@@ -613,8 +607,6 @@ loki:
     replicas: 0
   write:
     replicas: 0
-  minio:
-    enabled: false
   gateway:
     enabled: false
   lokiCanary:
@@ -676,7 +668,7 @@ alloy:
 
         loki.write "loki" {
           endpoint {
-            url = "http://loki.metrics.svc.cluster.local:3100/loki/api/v1/push"
+            url = "http://metrics-loki.metrics.svc.cluster.local:3100/loki/api/v1/push"
           }
         }
   controller:

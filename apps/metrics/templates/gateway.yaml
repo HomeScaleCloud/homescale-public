@@ -11,30 +11,30 @@ spec:
     - name: prometheus-proxy
       hostname: "prometheus-proxy.metrics.{{ .Values.env.shortName }}REDACTED"
       tailscaleHostname: "prometheus-metrics-{{ .Values.env.shortName }}"
-      backendService: prometheus-proxy
+      backendService: metrics-kube-prometheus-st-prometheus
       backendPort: 9090
     - name: grafana
       hostname: "grafana.metrics.{{ .Values.env.shortName }}REDACTED"
       tailscaleHostname: "grafana-metrics-{{ .Values.env.shortName }}"
-      backendService: grafana
-      backendPort: 3000
+      backendService: metrics-grafana
+      backendPort: 80
     - name: alertmanager
       hostname: "alertmanager.metrics.{{ .Values.env.shortName }}REDACTED"
       tailscaleHostname: "alertmanager-metrics-{{ .Values.env.shortName }}"
-      backendService: alertmanager
-      backendPort: 80
+      backendService: metrics-kube-prometheus-st-alertmanager
+      backendPort: 9093
     - name: loki
       hostname: "loki.metrics.{{ .Values.env.shortName }}REDACTED"
       tailscaleHostname: "loki-metrics-{{ .Values.env.shortName }}"
-      backendService: loki
+      backendService: metrics-loki
       backendPort: 3100
     - name: grafana-mcp
-      hostname: "mcp.metrics.{{ .Values.env.shortName }}REDACTED"
+      hostname: "grafana.mcp.metrics.{{ .Values.env.shortName }}REDACTED"
       tailscaleHostname: "grafana-mcp-metrics-{{ .Values.env.shortName }}"
       backendService: grafana-mcp
       backendPort: 8000
-    - name: grafana-mcp-auth
-      hostname: "auth.mcp.metrics.{{ .Values.env.shortName }}REDACTED"
+    - name: mcp
+      hostname: "mcp.metrics.{{ .Values.env.shortName }}REDACTED"
       tailscaleHostname: "grafana-mcp-auth-metrics-{{ .Values.env.shortName }}"
       backendService: grafana-mcp
       backendPort: 80
