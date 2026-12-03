@@ -55,21 +55,17 @@ Each app that needs secrets defines an `InfisicalSecret` CR in its Helm chart po
 ## Observability
 
 ```
-Every cluster
-    │  kube-prometheus-stack (per-cluster)
+Every cluster (fully independent)
+    │  kube-prometheus-stack
     │  scrapes: node-exporter, kube-state-metrics, app ServiceMonitors
     │
-    │  remote-write (via Tailscale)
-    ▼
-Prometheus Aggregator  ──  production (metrics namespace)
-    │
-    ├──► Grafana        dashboards at REDACTED
+    ├──► Grafana        dashboards at grafana.metrics.<prod|dev>REDACTED
     ├──► Alertmanager   fires to #alerts-infra-plat Slack channel
     │                   alert title links to runbook
-    └──► Loki           log aggregation from all clusters via Grafana Alloy
+    └──► Loki           log aggregation via Grafana Alloy
 ```
 
-Prometheus on each cluster retains 2 hours of data and remote-writes everything to the central instance, which carries the `cluster` external label. Grafana, Alertmanager, and the aggregated Prometheus/Loki instances each run as a single instance on a designated prod cluster. See [alert runbooks](../runbooks/index.md) for configured alerts.
+Prometheus on each cluster retains 90 days of data locally and evaluates its own PrometheusRules — there is no cross-cluster remote-write or aggregation. See [alert runbooks](../runbooks/index.md) for configured alerts.
 
 ## App catalog (`apps/`)
 

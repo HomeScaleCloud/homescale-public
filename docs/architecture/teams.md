@@ -59,12 +59,11 @@ Tailscale is the zero-trust mesh that connects all clusters, CI jobs, and end-us
 
 ### Observability
 
-Infrastructure Platforms owns the full observability stack: per-cluster Prometheus instances feed into a central aggregation layer with Grafana, Alertmanager, and Loki. All PrometheusRule alerts and their runbooks are Infrastructure Platforms's to author and maintain.
+Infrastructure Platforms owns the full observability stack: every cluster runs its own fully independent Prometheus, Alertmanager, Grafana, and Loki, with no cross-cluster aggregation. All PrometheusRule alerts and their runbooks are Infrastructure Platforms's to author and maintain.
 
 | App | What it does |
 |-----|-------------|
-| `metrics` | Per-cluster kube-prometheus-stack |
-| `metrics-aggr` | Central aggregation, Grafana, Alertmanager, Loki |
+| `metrics` | Per-cluster kube-prometheus-stack, Grafana, Alertmanager, Loki |
 
 ### Cluster lifecycle
 

@@ -54,7 +54,7 @@ metadata:
 REDACTED
 ```
 
-Cluster-qualified internal URLs and DNS hostnames use `<name>.<short-name>REDACTED`, where `env.shortName` is `prod` or `dev`. Cluster identities and `tag:env-production`/`tag:env-development` remain unchanged. The kyverno admission policy (`require-tailscale-service-annotations`) enforces the `REDACTED` suffix. Headlamp uses `console.<prod|dev>REDACTED` (see `apps/headlamp/templates/service-tailscale.yaml`). Shared metrics endpoints such as `REDACTED` have no cluster label.
+Cluster-qualified internal URLs and DNS hostnames use `<name>.<short-name>REDACTED`, where `env.shortName` is `prod` or `dev`. Cluster identities and `tag:env-production`/`tag:env-development` remain unchanged. The kyverno admission policy (`require-tailscale-service-annotations`) enforces the `REDACTED` suffix. Headlamp uses `console.<prod|dev>REDACTED` (see `apps/headlamp/templates/service-tailscale.yaml`). The metrics stack follows the same convention: each cluster's own Grafana, Alertmanager and Loki live at `grafana.metrics.<prod|dev>REDACTED` etc., fully independent per cluster.
 
 ArgoCD's canonical URL, certificate, notification links and Dex SAML callback/issuer use the same short hostname. Its Entra enterprise application must allow `https://argocd.<prod|dev>REDACTED/api/dex/callback` as the reply URL and identifier when switching to these names; that registration is managed outside this repository.
 

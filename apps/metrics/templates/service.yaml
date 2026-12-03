@@ -1,10 +1,6 @@
 # Single-port, non-headless target for Headlamp's prometheus plugin:
 # prometheus-operated (headless) and the multi-port operator Service both
 # fail k8s's services/proxy subresource.
-#
-# operator.prometheus.io/name is pinned because app.kubernetes.io/name: prometheus
-# alone also matches apps/metrics-aggr's separate Prometheus StatefulSet in
-# this namespace, which would load-balance across both nondeterministically.
 apiVersion: v1
 kind: Service
 metadata:
@@ -20,7 +16,6 @@ spec:
     app.kubernetes.io/name: prometheus
     operator.prometheus.io/name: metrics-kube-prometheus-st-prometheus
 ---
-{{- if eq .Values.env.name "production" }}
 apiVersion: v1
 kind: Service
 metadata:
@@ -48,4 +43,21 @@ spec:
       targetPort: http-web
   selector:
     app.kubernetes.io/name: alertmanager
-{{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: loki
+  namespace: metrics
+spec:
+  ports:
+    - name: http-metrics
+      port: 3100
+      protocol: TCP
+      targetPort: http-metrics
+    - name: grpc
+      port: 9095
+      protocol: TCP
+      targetPort: grpc
+  selector:
+    app.kubernetes.io/name: loki

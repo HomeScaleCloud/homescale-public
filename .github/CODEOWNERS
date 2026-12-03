@@ -42,7 +42,6 @@ apps/volsync/                                   @HomeScaleCloud/team-infra-plat
 
 # Observability
 apps/metrics/                                   @HomeScaleCloud/team-infra-plat
-apps/metrics-aggr/                              @HomeScaleCloud/team-infra-plat
 
 # Terraform/OpenTofu – infra-plat modules
 infra/tofu/tunneler/                            @HomeScaleCloud/team-infra-plat

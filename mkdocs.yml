@@ -46,9 +46,6 @@ nav:
           - KyvernoPolicyExecutionHighLatency: runbooks/kyverno-policy-execution-high-latency.md
           - KyvernoPolicyHighRejectionRate: runbooks/kyverno-policy-high-rejection-rate.md
           - KyvernoPolicyHighViolationRate: runbooks/kyverno-policy-high-violation-rate.md
-      - Metrics Aggregator:
-          - MetricsAggregatorIngestionStopped: runbooks/metrics-aggregator-ingestion-stopped.md
-          - ClusterMetricsMissing: runbooks/cluster-metrics-missing.md
       - PDU:
           - ApcPduOffline: runbooks/apc-pdu-offline.md
           - ApcPduVoltageWarning: runbooks/apc-pdu-voltage-warning.md

@@ -17,6 +17,9 @@ dependencies:
     version: 0.38.0
     repository: https://grafana-community.github.io/helm-charts
     condition: grafanaMcpEnabled
+  - name: loki
+    version: 7.7.0
+    repository: https://grafana.github.io/helm-charts
 annotations:
   REDACTED/namespace: "metrics"
   REDACTED/default-deploy: "true"

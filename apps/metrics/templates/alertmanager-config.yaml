@@ -1,4 +1,3 @@
-{{- if eq .Values.env.name "production" }}
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: AlertmanagerConfig
 metadata:
@@ -7,7 +6,7 @@ metadata:
 spec:
   route:
     receiver: infra-plat
-    groupBy: [alertname, cluster, namespace]
+    groupBy: [alertname, namespace]
     groupWait: 30s
     groupInterval: 5m
     repeatInterval: 4h
@@ -24,9 +23,9 @@ spec:
           channel: "#alerts-infra-plat"
           sendResolved: false
           color: {{ `'{{ if eq .Status "resolved" }}good{{ else if eq .CommonLabels.severity "critical" }}danger{{ else if eq .CommonLabels.severity "warning" }}warning{{ else }}#439FE0{{ end }}'` }}
-          title: {{ `'{{ if eq .Status "resolved" }}✅  RESOLVED{{ else }}{{ if eq .CommonLabels.severity "critical" }}🔴{{ else if eq .CommonLabels.severity "warning" }}🟡{{ else }}🔵{{ end }}  [FIRING:{{ len .Alerts.Firing }}]{{ end }}  {{ .CommonLabels.alertname }}  •  {{ .CommonLabels.cluster }}'` }}
-          titleLink: {{ `'{{ if .CommonAnnotations.runbook_url }}{{ .CommonAnnotations.runbook_url }}{{ else }}https://REDACTED{{ end }}'` }}
-          text: {{ `'{{ if eq .Status "firing" }}{{ range .Alerts.Firing }}{{ if .Annotations.summary }}*{{ .Annotations.summary }}*{{ "\n" }}{{ end }}{{ if .Annotations.description }}{{ .Annotations.description }}{{ "\n" }}{{ end }}{{ if or .Labels.namespace .Labels.pod .Labels.node .Labels.service }}{{ if .Labels.namespace }}*Namespace:* {{ .Labels.namespace }}{{ end }}{{ if .Labels.pod }}  ·  *Pod:* {{ .Labels.pod }}{{ end }}{{ if .Labels.node }}  ·  *Node:* {{ .Labels.node }}{{ end }}{{ if .Labels.service }}  ·  *Service:* {{ .Labels.service }}{{ end }}{{ "\n" }}{{ end }}{{ if .Annotations.dashboard_url }}<{{ .Annotations.dashboard_url }}|Grafana>{{ else }}<https://REDACTED|Grafana>{{ end }}  ·  <http://REDACTED/#/silences/new?filter=%7Balertname%3D%22{{ .Labels.alertname }}%22{{ if .Labels.cluster }}%2Ccluster%3D%22{{ .Labels.cluster }}%22{{ end }}{{ if .Labels.namespace }}%2Cnamespace%3D%22{{ .Labels.namespace }}%22{{ end }}{{ if .Labels.pod }}%2Cpod%3D%22{{ .Labels.pod }}%22{{ end }}%7D|Silence>{{ "\n" }}{{ end }}{{ end }}'` }}
+          title: {{ `'{{ if eq .Status "resolved" }}✅  RESOLVED{{ else }}{{ if eq .CommonLabels.severity "critical" }}🔴{{ else if eq .CommonLabels.severity "warning" }}🟡{{ else }}🔵{{ end }}  [FIRING:{{ len .Alerts.Firing }}]{{ end }}  {{ .CommonLabels.alertname }}  •  ` }}{{ .Values.env.name }}{{ `'` }}
+          titleLink: {{ `'{{ if .CommonAnnotations.runbook_url }}{{ .CommonAnnotations.runbook_url }}{{ else }}https://grafana.metrics.` }}{{ .Values.env.shortName }}{{ `REDACTED{{ end }}'` }}
+          text: {{ `'{{ if eq .Status "firing" }}{{ range .Alerts.Firing }}{{ if .Annotations.summary }}*{{ .Annotations.summary }}*{{ "\n" }}{{ end }}{{ if .Annotations.description }}{{ .Annotations.description }}{{ "\n" }}{{ end }}{{ if or .Labels.namespace .Labels.pod .Labels.node .Labels.service }}{{ if .Labels.namespace }}*Namespace:* {{ .Labels.namespace }}{{ end }}{{ if .Labels.pod }}  ·  *Pod:* {{ .Labels.pod }}{{ end }}{{ if .Labels.node }}  ·  *Node:* {{ .Labels.node }}{{ end }}{{ if .Labels.service }}  ·  *Service:* {{ .Labels.service }}{{ end }}{{ "\n" }}{{ end }}{{ if .Annotations.dashboard_url }}<{{ .Annotations.dashboard_url }}|Grafana>{{ else }}<https://grafana.metrics.` }}{{ .Values.env.shortName }}{{ `REDACTED|Grafana>{{ end }}  ·  <http://alertmanager.metrics.` }}{{ .Values.env.shortName }}{{ `REDACTED/#/silences/new?filter=%7Balertname%3D%22{{ .Labels.alertname }}%22{{ if .Labels.namespace }}%2Cnamespace%3D%22{{ .Labels.namespace }}%22{{ end }}{{ if .Labels.pod }}%2Cpod%3D%22{{ .Labels.pod }}%22{{ end }}%7D|Silence>{{ "\n" }}{{ end }}{{ end }}'` }}
           fields:
             - title: Severity
               value: {{ `'{{ .CommonLabels.severity }}'` }}
@@ -35,4 +34,3 @@ spec:
               value: {{ `'{{ .CommonLabels.namespace }}'` }}
               short: true
           iconEmoji: ":bell:"
-{{- end }}

@@ -9,11 +9,6 @@ Host-based routing without each app reinventing that wiring.
 Verified live (confirmed kro.run/owned and app.kubernetes.io/managed-by=kro are
 present on generated Gateways at CREATE time) across every migrated app - flipped
 from Audit to Deny.
-
-One explicit exception: non-production clusters' metrics/prometheus-proxy Gateway stays
-hand-written (plain HTTP, no cert-manager) since the RGD only does HTTPS/TCP/UDP - see
-apps/metrics/templates/gateway.yaml. Matched by name+namespace+protocol so it only
-exempts that specific Gateway, not metrics' other (RGD-owned, production-only) ones.
 */}}
 apiVersion: policies.kyverno.io/v1beta1
 kind: ValidatingPolicy
@@ -29,10 +24,6 @@ spec:
   matchConditions:
     - name: is-tailscale-gateway
       expression: "has(object.spec.gatewayClassName) && object.spec.gatewayClassName == 'tailscale'"
-    - name: not-dev-prometheus-proxy-http-exception
-      expression: >-
-        !(object.metadata.namespace == 'metrics' && object.metadata.name == 'prometheus-proxy' &&
-          object.spec.listeners.exists(l, l.protocol == 'HTTP'))
   validationActions: [Deny]
   validations:
     - expression: >-

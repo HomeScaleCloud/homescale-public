@@ -18,13 +18,6 @@ Runbooks for alerts fired by Prometheus. Each alert links back to this page via 
 | [KyvernoPolicyExecutionHighLatency](kyverno-policy-execution-high-latency.md) | warning |
 | [KyvernoPolicyHighViolationRate](kyverno-policy-high-violation-rate.md) | warning |
 
-## Metrics Aggregator
-
-| Alert | Severity |
-|-------|----------|
-| [MetricsAggregatorIngestionStopped](metrics-aggregator-ingestion-stopped.md) | critical |
-| [ClusterMetricsMissing](cluster-metrics-missing.md) | critical |
-
 ## PDU
 
 | Alert | Severity |

@@ -1,4 +1,3 @@
-{{- if eq .Values.env.name "production" }}
 {{- range $folder := list "views" "system" "storage" "networking" "platform" "environment" }}
 ---
 apiVersion: v1
@@ -10,6 +9,5 @@ data:
 {{- range $path, $_ := $.Files.Glob (printf "dashboards/%s/*.yaml" $folder) }}
   {{ base $path | trimSuffix ".yaml" }}.json: |
     {{ $.Files.Get $path | fromYaml | toJson | nindent 4 }}
-{{- end }}
 {{- end }}
 {{- end }}
