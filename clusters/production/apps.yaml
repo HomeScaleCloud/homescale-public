@@ -322,6 +322,9 @@ spec:
                   extraArgs:
                     - --transport=streamable-http
                     - --require-user-credentials
+                  allowedHosts:
+                    extra:
+                      - REDACTED
                   service:
                     extraPorts:
                       - name: pomerium
