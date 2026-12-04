@@ -395,10 +395,10 @@ def test_failed_credential_reconciliation_stops_upgrades(run_scenario):
 
 def test_failed_talos_upgrade_stops_kubernetes_and_apply(run_scenario):
     # A persistently-failing upgrade exhausts the retries added to tolerate a transient
-    # drain failure (e.g. the in-cluster Tailscale subnet-router getting evicted mid-drain)
-    # before giving up -- one initial attempt plus three retries.
+    # drain failure (e.g. an in-cluster Tailscale pod on the apiserver's path getting
+    # evicted mid-drain) before giving up -- one initial attempt plus four retries.
     _, mutations = run_scenario("fail-os", expected=2, fail_os=True)
-    assert len(mutations) == 4 and all("upgrade" in call["args"] for call in mutations)
+    assert len(mutations) == 5 and all("upgrade" in call["args"] for call in mutations)
 
 
 def test_failed_kubernetes_upgrade_stops_config_apply(run_scenario):

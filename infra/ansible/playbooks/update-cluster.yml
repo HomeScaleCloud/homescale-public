@@ -127,18 +127,24 @@
               vars:
                 cluster_secrets_preview: "{{ _preview }}"
 
-            # Draining a control-plane node can evict the cluster's own (single-replica,
-            # no-anti-affinity) Tailscale subnet-router pod if it happens to be scheduled
-            # there, which breaks the only route back to the apiserver mid-drain and fails
-            # the whole command. Retrying is safe: topf diffs each node's version first and
-            # skips ones already upgraded, so a retry resumes rather than repeating work.
+            # Draining a control-plane node can evict any of the in-cluster Tailscale pods
+            # that sit in the only path back to the apiserver from outside the cluster (the
+            # subnet-router, a kube-apiserver-proxy replica, the ingress/k8s-api ProxyGroup
+            # pods) if one happens to be scheduled on that node. A node's own concurrent
+            # eviction batch then breaks the client's persistent connection mid-drain and
+            # fails the whole command, even though a surviving replica stays up elsewhere --
+            # an existing TCP session doesn't fail over to it. Retrying is safe: topf diffs
+            # each node's version first and skips ones already upgraded, so a retry resumes
+            # rather than repeating work. Observed recurring on the same node across several
+            # attempts in a row rather than evenly spread across nodes, so give it a bit more
+            # margin than a single incident would suggest.
             - name: Upgrade Talos one node at a time with draining and health checks
               ansible.builtin.command:
                 argv: "{{ _topf_command + ['upgrade'] }}"
               when: not _preview and _talos_plan.rc == 2
               register: _talos_upgrade
               until: _talos_upgrade.rc == 0
-              retries: 3
+              retries: 4
               delay: 30
 
             - name: Upgrade Kubernetes components and kubelets through one control-plane entry node
@@ -147,7 +153,7 @@
               when: not _preview and _upgrade_kubernetes
               register: _kubernetes_upgrade
               until: _kubernetes_upgrade.rc == 0
-              retries: 3
+              retries: 4
               delay: 30
 
             - name: Refresh live state after upgrades
