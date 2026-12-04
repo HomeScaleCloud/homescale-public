@@ -2,6 +2,15 @@ longhorn:
   metrics:
     serviceMonitor:
       enabled: true
+  networkPolicies:
+    metricsScrapeSources:
+      - namespaceSelector:
+          matchLabels:
+            kubernetes.io/metadata.name: metrics
+        podSelector:
+          matchLabels:
+            app.kubernetes.io/name: prometheus
+            operator.prometheus.io/name: metrics-kube-prometheus-st-prometheus
   preUpgradeChecker:
     jobEnabled: false
   defaultSettings:

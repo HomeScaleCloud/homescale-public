@@ -134,6 +134,13 @@ kube-prometheus-stack:
             uid: loki
             jsonData:
               maxLines: 1000
+          - name: Alertmanager
+            type: alertmanager
+            url: http://metrics-kube-prometheus-st-alertmanager.metrics.svc.cluster.local:9093
+            uid: alertmanager
+            jsonData:
+              implementation: prometheus
+              handleGrafanaManagedAlerts: false
     defaultDashboardsEnabled: false
   alertmanager:
     enabled: true
@@ -413,6 +420,7 @@ kube-prometheus-stack:
       ruleNamespaceSelector: {}
       podMonitorSelectorNilUsesHelmValues: false
       serviceMonitorSelectorNilUsesHelmValues: false
+      scrapeConfigSelectorNilUsesHelmValues: false
       storage:
         volumeClaimTemplate:
           spec:
