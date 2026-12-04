@@ -17,3 +17,4 @@ longhorn:
     defaultDataPath: /var/mnt/longhorn
     storageMinimalAvailablePercentage: 25
     storageReservedPercentageForDefaultDisk: 30
+    nodeDrainPolicy: allow-if-replica-is-stopped
