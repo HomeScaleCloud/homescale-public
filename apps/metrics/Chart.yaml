@@ -14,7 +14,7 @@ dependencies:
     version: 1.16.0
     repository: https://grafana.github.io/helm-charts
   - name: grafana-mcp
-    version: 0.38.0
+    version: 0.41.0
     repository: https://grafana-community.github.io/helm-charts
     condition: grafanaMcpEnabled
   - name: loki
