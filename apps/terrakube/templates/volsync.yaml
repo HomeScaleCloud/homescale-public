@@ -21,6 +21,7 @@ spec:
   restic:
     repository: {{ $name }}-volsync-repo # pragma: allowlist secret
     copyMethod: Snapshot
+    cacheCapacity: 5Gi
     moverSecurityContext:
       runAsUser: 1001
       runAsGroup: 1001
