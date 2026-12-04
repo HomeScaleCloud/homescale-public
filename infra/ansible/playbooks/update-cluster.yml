@@ -127,15 +127,28 @@
               vars:
                 cluster_secrets_preview: "{{ _preview }}"
 
+            # Draining a control-plane node can evict the cluster's own (single-replica,
+            # no-anti-affinity) Tailscale subnet-router pod if it happens to be scheduled
+            # there, which breaks the only route back to the apiserver mid-drain and fails
+            # the whole command. Retrying is safe: topf diffs each node's version first and
+            # skips ones already upgraded, so a retry resumes rather than repeating work.
             - name: Upgrade Talos one node at a time with draining and health checks
               ansible.builtin.command:
                 argv: "{{ _topf_command + ['upgrade'] }}"
               when: not _preview and _talos_plan.rc == 2
+              register: _talos_upgrade
+              until: _talos_upgrade.rc == 0
+              retries: 3
+              delay: 30
 
             - name: Upgrade Kubernetes components and kubelets through one control-plane entry node
               ansible.builtin.command:
                 argv: "{{ _talos_command + ['upgrade-k8s', '--to', _topf_config.kubernetesVersion] }}"
               when: not _preview and _upgrade_kubernetes
+              register: _kubernetes_upgrade
+              until: _kubernetes_upgrade.rc == 0
+              retries: 3
+              delay: 30
 
             - name: Refresh live state after upgrades
               ansible.builtin.include_tasks: ../tasks/cluster-state.yml
