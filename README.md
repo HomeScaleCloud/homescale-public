@@ -22,7 +22,7 @@ This monorepo contains the Infrastructure as Code (IaC) used to manage **HomeSca
 - [ArgoCD](https://argo-cd.readthedocs.io/en/stable/) - GitOps continuous delivery for k8s
 - [Ansible](https://www.ansible.com) - Configuration management/bootstrapping
 - [GitHub Actions](https://github.com/features/actions) - CI/CD
-- [Renovate](https://docs.renovatebot.com) - Automated dependency updates
+- [Renovate](https://www.mend.io/renovate/) - Automated dependency updates
 
 ## 📂 Repository Structure
 
