@@ -12,11 +12,6 @@ spec:
       tailscaleHostname: "ha-{{ .Values.env.shortName }}"
       backendService: ha
       backendPort: 8123
-    - name: homebridge
-      hostname: "homebridge.home-assistant.{{ .Values.env.shortName }}REDACTED"
-      tailscaleHostname: "homebridge-{{ .Values.env.shortName }}"
-      backendService: homebridge
-      backendPort: 80
     - name: z2m
       hostname: "z2m.home-assistant.{{ .Values.env.shortName }}REDACTED"
       tailscaleHostname: "z2m-{{ .Values.env.shortName }}"

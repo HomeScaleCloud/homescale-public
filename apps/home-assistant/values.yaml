@@ -48,12 +48,5 @@ matter:
     tag: "1.6.1"
   pvc:
     size: 1Gi
-homebridge:
-  replicaCount: 1
-  image:
-    repository: homebridge/homebridge
-    tag: "latest"
-  pvc:
-    size: 10Gi
 volsync:
   backupSchedule: "0 2 * * *"

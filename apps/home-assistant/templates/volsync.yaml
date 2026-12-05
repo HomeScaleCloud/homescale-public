@@ -1,4 +1,4 @@
-{{- $pvcs := list "home-assistant" "zigbee2mqtt" "mqtt-data" "matter" "homebridge" -}}
+{{- $pvcs := list "home-assistant" "zigbee2mqtt" "mqtt-data" "matter" -}}
 {{- $schedule := ((.Values.volsync).backupSchedule) | default "0 2 * * *" -}}
 {{- $restore := ((.Values.volsync).restore).enabled -}}
 {{- if not $restore }}

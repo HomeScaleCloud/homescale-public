@@ -73,49 +73,6 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: homebridge
-spec:
-  replicas: {{ .Values.homebridge.replicaCount }}
-  strategy:
-    type: Recreate
-  selector:
-    matchLabels:
-      app: homebridge
-  template:
-    metadata:
-      labels:
-        app: homebridge
-      annotations:
-        k8s.v1.cni.cncf.io/networks: '[{"name":"vlan-wlan","namespace":"kube-system","ips":["10.1.241.101/24"]}]'
-    spec:
-      containers:
-        - name: homebridge
-          image: "{{ .Values.homebridge.image.repository }}:{{ .Values.homebridge.image.tag }}"
-          imagePullPolicy: IfNotPresent
-          ports:
-            - containerPort: 8581
-          volumeMounts:
-            - name: homebridge
-              mountPath: /homebridge
-          readinessProbe:
-            httpGet:
-              path: /
-              port: 8581
-            initialDelaySeconds: 30
-            periodSeconds: 10
-          securityContext:
-            allowPrivilegeEscalation: false
-            capabilities:
-              drop: ["ALL"]
-              add: ["SETUID", "SETGID"]
-      volumes:
-        - name: homebridge
-          persistentVolumeClaim:
-            claimName: homebridge
----
-apiVersion: apps/v1
-kind: Deployment
-metadata:
   name: mosquitto
 spec:
   replicas: {{ .Values.mqtt.replicaCount }}

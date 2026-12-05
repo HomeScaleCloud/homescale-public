@@ -41,14 +41,3 @@ spec:
   resources:
     requests:
       storage: {{ .Values.matter.pvc.size }}
----
-apiVersion: v1
-kind: PersistentVolumeClaim
-metadata:
-  name: homebridge
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: {{ .Values.homebridge.pvc.size }}
