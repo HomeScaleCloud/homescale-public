@@ -7,7 +7,6 @@ the same way the original hand-written script did.
 from datetime import datetime, timedelta, timezone
 import json
 import os
-import re
 import subprocess
 import threading
 import time
@@ -43,15 +42,18 @@ NODES = {"apiVersion": "v1", "kind": "List", "items": [
 
 SCHEMATIC = "75b960f2" + "a" * 56
 
-TOPF_NODES = [
-    {"node": {"host": "production-cp-3", "ip": "10.1.245.23"}, "schematic": SCHEMATIC,
-     "machinestatus": {"stage": "booting", "status": {"ready": False, "unmetConditions": [
-         {"name": "etcd", "reason": "waiting for quorum"}, {"name": "kubelet", "reason": "not ready"}]}}},
-    {"node": {"host": "production-cp-1", "ip": "10.1.245.21"}, "schematic": SCHEMATIC,
-     "machinestatus": {"stage": "running", "status": {"ready": True, "unmetConditions": []}}},
-    {"node": {"host": "production-cp-2", "ip": "10.1.245.22"}, "error": "connection refused"},
-    {"node": {"host": "production-wrk-1", "ip": "10.1.245.25"}, "schematic": "unrelated"},
-]
+# Keyed by IP, as hsctl.d/get.sh now queries Talos's own COSI resources per node (via a
+# mocked talosctl) rather than shelling out to TOPF's own `nodes` command.
+TALOS_NODES = {
+    "10.1.245.23": {"schematic": SCHEMATIC, "machinestatus": {"stage": "booting", "status": {"ready": False,
+        "unmetConditions": [{"name": "etcd", "reason": "waiting for quorum"},
+                             {"name": "kubelet", "reason": "not ready"}]}}},
+    "10.1.245.21": {"schematic": SCHEMATIC,
+                    "machinestatus": {"stage": "running", "status": {"ready": True, "unmetConditions": []}}},
+    "10.1.245.22": {"error": "connection refused"},
+    "10.1.245.25": {"schematic": "unrelated"},  # not one of NODES' own IPs — must never be queried
+}
+MOCK_TALOSCONFIG = b"mock-talosconfig"  # pragma: allowlist secret
 
 
 @pytest.fixture(scope="module")
@@ -79,19 +81,28 @@ root = pathlib.Path(os.environ["MOCK_ROOT"])
 print((root / "tailscale.json").read_text())
 ''')
     executable(tools / "kubectl", '''#!/usr/bin/env python3
-import json, os, pathlib, sys, yaml
+import base64, json, os, pathlib, sys, yaml
 root = pathlib.Path(os.environ["MOCK_ROOT"])
 args = sys.argv[1:]
-assert args[:2] == ["get", "nodes"] and not any(arg.startswith("--context") for arg in args)
-with (root / "calls").open("a") as stream:
-    stream.write(json.dumps(args) + "\\n")
-if os.environ.get("MOCK_KUBECTL_FAIL"):
-    print("cluster unavailable", file=sys.stderr)
-    sys.exit(7)
-result = json.loads((root / "nodes.json").read_text())
-if args[2] not in ["-o"]:
-    result = next(n for n in result["items"] if n["metadata"]["name"] == args[2])
-print(yaml.safe_dump(result) if args[-1] == "yaml" else json.dumps(result))
+if args[:2] == ["get", "nodes"] and not any(arg.startswith("--context") for arg in args):
+    with (root / "calls").open("a") as stream:
+        stream.write(json.dumps(args) + "\\n")
+    if os.environ.get("MOCK_KUBECTL_FAIL"):
+        print("cluster unavailable", file=sys.stderr)
+        sys.exit(7)
+    result = json.loads((root / "nodes.json").read_text())
+    if args[2] not in ["-o"]:
+        result = next(n for n in result["items"] if n["metadata"]["name"] == args[2])
+    print(yaml.safe_dump(result) if args[-1] == "yaml" else json.dumps(result))
+elif args[:7] == ["--context", "production", "-n", "talos-api", "get", "secret", "talos-reader"]:
+    assert args[7:] == ["-o", "jsonpath={.data.config}"]
+    if os.environ.get("MOCK_TALOS_FAIL"):
+        print("Talos API unavailable", file=sys.stderr)
+        sys.exit(7)
+    print(base64.b64encode(os.environ["MOCK_TALOSCONFIG"].encode()).decode())
+else:
+    print(f"unexpected kubectl call: {args}", file=sys.stderr)
+    sys.exit(95)
 ''')
     executable(tools / "yq", '''#!/usr/bin/env python3
 import json, os, pathlib, sys, yaml
@@ -103,27 +114,40 @@ print(json.dumps(value) if "-o=json" in args else yaml.safe_dump(value))
 ''')
     for name in ["argocd", "open"]:
         executable(tools / name, "#!/usr/bin/env python3\nimport json, sys\nprint(json.dumps(sys.argv[1:]))\n")
-    executable(tools / "topf", '''#!/usr/bin/env python3
-import json, os, pathlib, re, sys, yaml
+    executable(tools / "talosctl", '''#!/usr/bin/env python3
+import json, os, pathlib, sys
 root = pathlib.Path(os.environ["MOCK_ROOT"])
-assert pathlib.Path.cwd() == (root / "clusters" / "production").resolve()
-assert sys.argv[1] == "--nodes-filter" and sys.argv[3:] == ["nodes", "-o", "yaml"]
-with (root / "topf-calls").open("a") as stream:
-    stream.write(json.dumps(sys.argv[1:]) + "\\n")
-if os.environ.get("MOCK_TOPF_FAIL"):
-    print("Talos API unavailable", file=sys.stderr)
-    sys.exit(7)
-entries = json.loads((root / "topf-nodes.json").read_text())
-print(yaml.safe_dump([entry for entry in entries if re.search(sys.argv[2], entry["node"]["host"])]))
+args = sys.argv[1:]
+assert args[0] == "--talosconfig"
+assert pathlib.Path(args[1]).read_bytes() == os.environ["MOCK_TALOSCONFIG"].encode()
+assert args[2:4] == ["--endpoints", "REDACTED"] and args[4] == "--nodes"
+node_ip = args[5]
+resource = args[7]
+assert args[6] == "get" and args[8:] == ["-o", "json"]
+with (root / "talosctl-calls").open("a") as stream:
+    stream.write(json.dumps([node_ip, resource]) + "\\n")
+entry = json.loads((root / "talos-nodes.json").read_text()).get(node_ip)
+if entry is None or "error" in entry:
+    print((entry or {}).get("error", "unknown node"), file=sys.stderr)
+    sys.exit(1)
+if resource == "machinestatus":
+    print(json.dumps({"node": node_ip, "metadata": {}, "spec": entry["machinestatus"]}))
+elif resource == "extensionstatus" and entry.get("schematic"):
+    print(json.dumps({"node": node_ip, "metadata": {},
+                      "spec": {"metadata": {"name": "schematic", "version": entry["schematic"]}}}))
 ''')
     (root / "nodes.json").write_text(json.dumps(NODES))
     (root / "tailscale.json").write_text(json.dumps({"BackendState": "Running", "Peer": None}))
-    (root / "topf-nodes.json").write_text(json.dumps(TOPF_NODES))
+    (root / "talos-nodes.json").write_text(json.dumps(TALOS_NODES))
     project = root / "clusters" / "production"
     project.mkdir(parents=True)
-    (project / "topf.yaml").write_text(yaml.safe_dump({"nodes": [entry["node"] for entry in TOPF_NODES]}))
+    (project / "topf.yaml").write_text(yaml.safe_dump({
+        "data": {"cluster": {"shortName": "prod"}},
+        "nodes": [{"ip": ip} for ip in TALOS_NODES],
+    }))
     environment = dict(os.environ, PATH=str(tools) + os.pathsep + os.environ["PATH"], MOCK_ROOT=str(root),
                        HSCTL_REPO_ROOT=str(root), HSCTL_ROOT=str(REPO),
+                       MOCK_TALOSCONFIG=MOCK_TALOSCONFIG.decode(),
                        HSCTL_OIDC_ISSUER_URL="https://issuer.example.test", HSCTL_OIDC_CLIENT_ID="test-client")
     return types.SimpleNamespace(root=root, tools=tools, env=environment)
 
@@ -151,10 +175,12 @@ def test_table_shows_topf_stage_even_when_kubernetes_readiness_disagrees(run_get
     assert "75b960f2..." in table[1] and "connection refused" in table[2]
     assert "etcd: waiting for quorum; kubelet: not ready" in table[3]
     assert "unrelated" not in "\n".join(table)
-    calls = [json.loads(line) for line in (cluster_env.root / "topf-calls").read_text().splitlines()]
-    assert len(calls) == 1
-    assert all(re.fullmatch(calls[0][1], f"production-cp-{index}") for index in range(1, 4))
-    assert not re.search(calls[0][1], "production-wrk-1")
+    calls = [json.loads(line) for line in (cluster_env.root / "talosctl-calls").read_text().splitlines()]
+    assert sorted(calls) == sorted([
+        ["10.1.245.21", "machinestatus"], ["10.1.245.21", "extensionstatus"],
+        ["10.1.245.22", "machinestatus"],
+        ["10.1.245.23", "machinestatus"], ["10.1.245.23", "extensionstatus"],
+    ])
 
 
 def test_table_json_and_yaml_share_one_node_schema(run_get):
@@ -176,7 +202,7 @@ def test_table_json_and_yaml_share_one_node_schema(run_get):
 
 
 def test_topf_failure_warns_but_preserves_kubernetes_node_output(run_get):
-    result = run_get(["nodes", "-o", "json"], extra={"MOCK_TOPF_FAIL": "true"})
+    result = run_get(["nodes", "-o", "json"], extra={"MOCK_TALOS_FAIL": "true"})
     records = json.loads(result.stdout)
     assert len(records) == 4 and "Talos API unavailable" in result.stderr
     assert all(record["schematic"] is None for record in records)
@@ -197,11 +223,11 @@ def test_node_queries_accept_list_and_nodelist_kinds(run_get, cluster_env, kind)
     (cluster_env.root / "nodes.json").write_text(json.dumps(dict(NODES, kind=kind)))
     assert len(run_get(["nodes"]).stdout.splitlines()) == len(NODES["items"]) + 1
     (cluster_env.root / "nodes.json").write_text(json.dumps(dict(NODES, kind=kind, items=[])))
-    before = (cluster_env.root / "topf-calls").read_text()
+    before = (cluster_env.root / "talosctl-calls").read_text()
     assert len(run_get(["nodes"]).stdout.splitlines()) == 1
     assert json.loads(run_get(["nodes", "-o", "json"]).stdout) == []
     assert yaml.safe_load(run_get(["nodes", "-o", "yaml"]).stdout) == []
-    assert (cluster_env.root / "topf-calls").read_text() == before
+    assert (cluster_env.root / "talosctl-calls").read_text() == before
     (cluster_env.root / "nodes.json").write_text(json.dumps(NODES))
 
 

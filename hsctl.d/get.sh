@@ -21,6 +21,7 @@ get_usage() {
 _hsctl_kubernetes() {
     python3 -c "$(cat <<'KUBERNETES_PY'
 """Cluster discovery and node output for hsctl get."""
+import base64
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
@@ -29,6 +30,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 
 def command_json(command, timeout=None):
@@ -115,6 +117,44 @@ def node_ip(node):
                  if entry['type'] == 'InternalIP'), None)
 
 
+def talos_credential(cluster):
+    """Fetch the cluster's os:reader talosconfig Secret directly (same one `hsctl get
+    talosconfig` merges into ~/.talos/config) without touching that file — this is an
+    internal, ad hoc fetch, written to its own tempfile and discarded after use."""
+    raw = subprocess.run(['kubectl', '--context', cluster, '-n', 'talos-api', 'get', 'secret',
+                          'talos-reader', '-o', 'jsonpath={.data.config}'], check=True,
+                         stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=15).stdout
+    return base64.b64decode(raw)
+
+
+def talosctl_get(talosconfig, endpoint, node, resource):
+    """Fetch one Talos COSI resource from one node, through the cluster's Tailscale-proxied
+    apid endpoint (api.talos.<shortName>...) instead of dialing the node's LAN IP directly."""
+    result = subprocess.run(['talosctl', '--talosconfig', talosconfig, '--endpoints', endpoint,
+                             '--nodes', node, 'get', resource, '-o', 'json'],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
+    if result.returncode != 0:
+        raise RuntimeError((result.stderr or 'talosctl failed').strip().splitlines()[-1])
+    return json.loads(subprocess.run(['jq', '--slurp', '-c', '.'], input=result.stdout, check=True,
+                                      stdout=subprocess.PIPE, text=True, timeout=5).stdout)
+
+
+def talos_node_info(talosconfig, endpoint, node):
+    """Collect the fields hsctl get nodes needs (stage/ready/unmetConditions/schematic) for one
+    node, equivalent to TOPF's own `nodes` command but routed through our Tailscale proxy instead
+    of dialing the node's LAN IP directly (which TOPF itself has no option to redirect)."""
+    try:
+        status = talosctl_get(talosconfig, endpoint, node, 'machinestatus')[0]['spec']
+        schematic = None
+        for extension in talosctl_get(talosconfig, endpoint, node, 'extensionstatus'):
+            if extension['spec'].get('metadata', {}).get('name') == 'schematic':
+                schematic = extension['spec']['metadata']['version']
+        return dict(machinestatus=status, schematic=schematic, error=None)
+    except (RuntimeError, subprocess.CalledProcessError, subprocess.TimeoutExpired,
+            IndexError, KeyError, ValueError, OSError) as error:
+        return dict(machinestatus=None, schematic=None, error=str(error))
+
+
 def topf_node_info(nodes):
     """Query only inventory nodes matching the active context's InternalIPs."""
     ips = {node_ip(node) for node in nodes} - {None}
@@ -125,23 +165,22 @@ def topf_node_info(nodes):
         cluster = config.parent.name
         try:
             inventory = command_json(['yq', '-o=json', '.', str(config)], timeout=5)
-            hosts = [node['host'] for node in inventory.get('nodes', []) if node.get('ip') in ips]
-            if not hosts:
+            cluster_ips = {node['ip'] for node in inventory.get('nodes', [])} & ips
+            if not cluster_ips:
                 continue
-            pattern = '^(' + '|'.join(re.escape(host) for host in hosts) + ')$'
-            command = [str(Path(os.environ['HSCTL_ROOT']) / 'hsctl'), 'run', 'topf',
-                       '--cluster', cluster, '--nodes-filter', pattern, 'nodes', '-o', 'yaml']
-            response = subprocess.run(command, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                      text=True, timeout=30)
-            entries = json.loads(subprocess.run(['yq', '-p=yaml', '-o=json', '.'], input=response.stdout,
-                                               check=True, stdout=subprocess.PIPE, text=True, timeout=5).stdout)
-            for entry in entries or []:
-                ip = entry.get('node', {}).get('ip')
-                if ip in ips:
-                    result[ip] = entry
+            short_name = inventory['data']['cluster']['shortName']
+            endpoint = f'api.talos.{short_name}REDACTED'
+            credential = talos_credential(cluster)
+            with tempfile.NamedTemporaryFile(prefix='talosconfig-') as talosconfig:
+                talosconfig.write(credential)
+                talosconfig.flush()
+                with ThreadPoolExecutor(max_workers=8) as executor:
+                    futures = {ip: executor.submit(talos_node_info, talosconfig.name, endpoint, ip)
+                               for ip in cluster_ips}
+                    result.update({ip: future.result() for ip, future in futures.items()})
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, OSError) as error:
             detail = error.stderr.strip() if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)
-            print(f'hsctl get nodes: TOPF status unavailable for {cluster}: {detail}', file=sys.stderr)
+            print(f'hsctl get nodes: Talos status unavailable for {cluster}: {detail}', file=sys.stderr)
     return result
 
 
