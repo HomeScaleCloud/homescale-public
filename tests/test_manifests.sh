@@ -8,8 +8,11 @@ validate_manifests() (
 
     # CRDs and Slurm resources have no catalog schema. TailscaleGateway is our own
     # kro.run ResourceGraphDefinition-generated kind (apps/kro) — it will never have
-    # a public schema to validate against.
-    NO_SCHEMA_OK=(CustomResourceDefinition Controller NodeSet RestApi Accounting LoginSet TailscaleGateway)
+    # a public schema to validate against. ServiceAccount here is Talos's own
+    # talos.dev/v1alpha1 CRD (apps/rbac/templates/talos-api-access/), not core/v1 —
+    # kubeconform always resolves the real core/v1 kind by its own schema first, so
+    # this only ever matches our own talos.dev object.
+    NO_SCHEMA_OK=(CustomResourceDefinition Controller NodeSet RestApi Accounting LoginSet TailscaleGateway ServiceAccount)
 
     # The catalog ImageUpdater schema conflicts with our pinned CRD; revisit on upgrade.
     KNOWN_BAD_SCHEMA=(ImageUpdater)

@@ -46,6 +46,33 @@ CI supplies a read-only private bundle via HSCTL_TOPF_SECRETS_FILE. It cannot ge
 
 Local operations use HSCTL_REPO_ROOT, including uncommitted changes. Invoke the checked-out branch's ./hsctl; --git-ref selects remote workflow revisions only.
 
+## Talos API access via Kubernetes RBAC
+
+Each cluster's control-plane-only `KubeTalosAPIAccessConfig` document (`infra/topf/control-plane/60-talos-api-access.yaml`) turns on Talos's own "Talos API access from Kubernetes" feature: `allowedRoles: [os:reader, os:operator, os:admin]` caps which Talos roles can ever be issued this way, and `allowedKubernetesNamespaces: [talos-api]` is the only namespace allowed to request them. This is a capability cap, not per-caller authorization — the actual gate is standard Kubernetes RBAC on objects in the dedicated `talos-api` namespace, all rendered by `apps/rbac` (which also creates the namespace itself, since it isn't an app of its own):
+
+- `talos.dev/v1alpha1` `ServiceAccount` custom resources named `talos-admin` (`spec.roles: [os:admin]`), `talos-operator` (`spec.roles: [os:operator]`) and `talos-reader` (`spec.roles: [os:reader]`) — these are requests, not credentials. Talos's own in-cluster controller reconciles each into a same-named core `Secret` holding a `talosconfig` with a short-lived (6h, auto-renewed) client certificate for that role set. Only standard Kubernetes RBAC on the `talos.dev`/`serviceaccounts` resource (`talos-admin`/`talos-viewer` ClusterRoles) governs who can create or edit these requests — `sg-k8s-admin` gets `talos-admin` (full control); `team-infra-plat`/`team-sec-plat` get `talos-viewer` (read-only visibility into the request objects, not the credential itself).
+- The resulting credential objects are deliberately **not** covered by the repo's usual `secrets-viewer` ClusterRole (which excludes core `Secret`s entirely). A namespaced `Role`+`RoleBinding` per credential, scoped by `resourceNames` to that one object only, controls who can actually read it out: `sg-k8s-admin` can read `talos-admin`; `team-infra-plat` can additionally read `talos-operator`; `team-infra-plat` and `team-sec-plat` can both read `talos-reader`. <!-- pragma: allowlist secret -->`sg-k8s-admin` also already holds `cluster-admin` cluster-wide, so its explicit grants here exist for the same documentation-over-implicit-coverage reason every other `sg-k8s-admin:*` binding in `apps/rbac` does, not because they're load-bearing — `os:admin` also already satisfies every gRPC method `os:operator`/`os:reader` can call, so there's no `talos-operator` grant for `sg-k8s-admin` either.
+- `os:operator` is `os:reader` plus non-secret-exposing operational methods (reboot, shutdown, service restart, image pull, etcd defragment/alarm-disarm). It can **not** call `ApplyConfiguration` — that RPC's own authorizer rule only accepts `os:admin` (or `os:reader`, but only against a node still in maintenance mode, not a live cluster) — so `os:operator` cannot patch machine config; only `talos-admin` can.
+
+`apps/tailscale` patches Talos's own `talos` Service (namespace `default` — Talos creates it on first use but never reconciles an existing one, so our `type: LoadBalancer`/`loadBalancerClass: tailscale` take effect regardless of which of us creates it first) onto the tailnet, tagged `tag:talos-api` and gated in `infra/tofu/pathfinder/acl.tf` to the same three groups, on `tcp:50000` only — same shape as the existing `k8s_grant` for `kube-apiserver-proxy`. It's reachable at `api.talos.<prod|dev>REDACTED:50000` for anyone in `sg-k8s-admin`/`team-infra-plat`/`team-sec-plat`; which Talos role you actually get still depends entirely on which Secret's talosconfig you pull per the RBAC above.
+
+This patch-over of a Talos-owned resource is safe, not a tug-of-war: confirmed from Talos's own source (`internal/app/machined/pkg/controllers/kubeaccess/endpoint.go`'s `ensureTalosService`), machined only ever calls `Create` on this Service, guarded by "if it already exists, nothing to do" — it never calls `Update` and never reconciles drift against it. So whichever of Talos or ArgoCD creates the Service first, the other leaves it alone permanently afterward; there's no controller on either side fighting to revert the other's change, and no risk of a sync loop.
+
+To use it:
+
+```bash
+hsctl get talosconfig production                 # os:reader by default
+hsctl get talosconfig production --role operator  # team-infra-plat only
+hsctl get talosconfig production --role admin      # sg-k8s-admin only
+talosctl --context production-reader version
+```
+
+`hsctl get talosconfig` pulls the role's Secret, rewrites its baked-in endpoint (the in-cluster `talos.default` DNS name, which won't resolve off-cluster) to the Tailscale one above, and merges it into `~/.talos/config` as context `<cluster>-<role>` (contexts for different clusters/roles would otherwise collide — every Secret's talosconfig uses the same literal context name, `default`). No port-forward needed.
+
+**These are short-lived, same as the break-glass admin kubeconfig.** Talos issues each client certificate with a 6-hour TTL and auto-renews the Secret's content once under an hour remains — but that rotation only updates the Secret in-cluster; a copy you've already merged into `~/.talos/config` keeps the certificate it was issued with and will simply stop authenticating once that expires. Re-run `hsctl get talosconfig` (at least every ~5 hours for continuous access) to pick up a fresh one.
+
+This is a separate access path from the break-glass admin kubeconfig in Infisical (see "Credentials and execution" above) — that grants Kubernetes API access; this grants the Talos machine API itself, scoped to `os:reader`/`os:admin` by the same OIDC-backed groups used everywhere else in `apps/rbac`.
+
 ## Bootstrap: adding a new cluster
 
 The first bootstrap runs from the LAN. Tailscale subnet routing is an ArgoCD workload and cannot provide initial connectivity.

@@ -1,0 +1,9 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: talos-viewer
+rules:
+  - apiGroups: ["talos.dev"]
+    resources:
+      - serviceaccounts
+    verbs: ["get", "list", "watch"]

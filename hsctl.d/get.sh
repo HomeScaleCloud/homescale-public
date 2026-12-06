@@ -8,6 +8,7 @@ get_usage() {
     echo "  clusters                      List Kubernetes clusters reachable via Tailscale"
     echo "  kubeconfig <cluster> [flags]  Write kubeconfig context for a cluster; default is direct apiserver + OIDC"
     echo "      --break-glass                 Generate a short-lived TOPF admin kubeconfig"
+    echo "  talosconfig <cluster> [--role admin|operator|reader]  Merge a short-lived Talos API context (default: reader) into ~/.talos/config"
     echo "  nodes [name]                  List Kubernetes nodes in the active kubectl context"
     echo "  snapshot <app>                List restic snapshots for an app"
     echo "  pimrole                     List your Entra directory role PIM eligibility/assignments"
@@ -419,6 +420,61 @@ get_kubeconfig() {
             _hsctl_write_kubeconfig_direct "$cluster" "$kubeconfig"
             ;;
     esac
+}
+
+get_talosconfig() {
+    local cluster="" role="reader"
+    while [[ $# -gt 0 ]]; do
+        case "$1" in
+            --role) role="$2"; shift 2 ;;
+            -*) echo "hsctl get talosconfig: unknown flag '$1'" >&2; get_usage ;;
+            *) cluster="$1"; shift ;;
+        esac
+    done
+    [[ -z "$cluster" ]] && { echo "Usage: hsctl get talosconfig <cluster> [--role admin|operator|reader]"; exit 1; }
+    case "$role" in
+        admin|operator|reader) ;;
+        *) echo "hsctl get talosconfig: --role must be admin, operator or reader" >&2; exit 1 ;;
+    esac
+    command -v talosctl &>/dev/null || { echo "hsctl get talosconfig: talosctl is required (brew install talosctl)" >&2; exit 1; }
+
+    local kubeconfig="${KUBECONFIG:-$HOME/.kube/config}"
+    kubeconfig="${kubeconfig%%:*}"
+    local clusters
+    clusters=$(HSCTL_OUTPUT=json get_clusters) || return 1
+    jq -e --arg cluster "$cluster" 'any(.[]; .name == $cluster)' <<<"$clusters" >/dev/null || {
+        hsctl_log_error "cluster '$cluster' is not reachable through Tailscale"
+        return 1
+    }
+    _hsctl_write_kubeconfig_direct "$cluster" "$kubeconfig"
+
+    local secret="talos-${role}" short_name fqdn new_context tmpfile  # pragma: allowlist secret
+    short_name=$(hsctl_cluster_short_name "$cluster")
+    fqdn="api.talos.${short_name}REDACTED"
+    new_context="${cluster}-${role}"
+
+    tmpfile=$(mktemp)
+    trap 'rm -f "$tmpfile"' RETURN
+
+    if ! kubectl --context "$cluster" -n talos-api get secret "$secret" -o jsonpath='{.data.talosconfig}' 2>/dev/null | base64 -d > "$tmpfile"; then
+        hsctl_log_error "could not read secret '$secret' in namespace 'talos-api' on cluster '$cluster' — do you have os:$role access?"
+        return 1
+    fi
+    [[ -s "$tmpfile" ]] || { hsctl_log_error "secret '$secret' has no talosconfig data yet — Talos's controller may still be issuing it"; return 1; }
+
+    # The secret's own context is always literally named "default" with the
+    # in-cluster endpoint talos.default, which collides across clusters and
+    # doesn't resolve off-cluster — rename it and point it at the Tailscale
+    # endpoint before merging.
+    NEW_CONTEXT="$new_context" NEW_ENDPOINT="$fqdn" yq -i '
+        .contexts[strenv(NEW_CONTEXT)] = .contexts.default |
+        .contexts[strenv(NEW_CONTEXT)].endpoints = [strenv(NEW_ENDPOINT)] |
+        .context = strenv(NEW_CONTEXT) |
+        del(.contexts.default)
+    ' "$tmpfile"
+
+    talosctl config merge "$tmpfile"
+    hsctl_log_success "merged talos context '$new_context' (os:$role, expires ~6h from issuance) into ~/.talos/config, endpoint $fqdn"
 }
 
 HSCTL_PIM_GRAPH_SCOPES="https://graph.microsoft.com/RoleManagement.ReadWrite.Directory https://graph.microsoft.com/PrivilegedAccess.ReadWrite.AzureADGroup https://graph.microsoft.com/PrivilegedAccess.ReadWrite.AzureAD offline_access"
@@ -861,6 +917,9 @@ get_main() {
             ;;
         kubeconfig|kc)
             get_kubeconfig "$@"
+            ;;
+        talosconfig|tc)
+            get_talosconfig "$@"
             ;;
         node|nodes|no)
             get_nodes "$@"

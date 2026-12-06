@@ -17,7 +17,7 @@ spec:
     - expression: >-
         has(object.metadata.annotations) && 'tailscale.com/tags' in object.metadata.annotations &&
         object.metadata.annotations['tailscale.com/tags'].split(',').exists(t, t == 'tag:k8s') &&
-        object.metadata.annotations['tailscale.com/tags'].split(',').exists(t, t.matches('^tag:(app-.+|k8s-api)$')) &&
+        object.metadata.annotations['tailscale.com/tags'].split(',').exists(t, t.matches('^tag:(app-.+|k8s-api|talos-api)$')) &&
         object.metadata.annotations['tailscale.com/tags'].split(',').exists(t, t == 'tag:env-{{ required "env.name is required" .Values.env.name }}')
       message: "Tailscale-exposed Services (loadBalancerClass: tailscale) must set tailscale.com/tags including tag:k8s, tag:app-<name>, and tag:env-{{ required "env.name is required" .Values.env.name }}."
     - expression: >-

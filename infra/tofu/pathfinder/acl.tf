@@ -38,6 +38,7 @@ locals {
     {
       "tag:k8s"            = ["autogroup:admin", "tag:k8s"]
       "tag:k8s-api"        = ["tag:k8s"]
+      "tag:talos-api"      = ["tag:k8s"]
       "tag:github-actions" = ["autogroup:admin"]
       "tag:tv"             = ["autogroup:admin"]
     },
@@ -61,6 +62,18 @@ locals {
     src = ["group:team-infra-plat@REDACTED", "group:team-sec-plat@REDACTED", "group:sg-k8s-admin@REDACTED"]
     dst = ["tag:k8s-api"]
     ip  = ["tcp:443"]
+  }
+
+  # Talos's own in-cluster RBAC (allowedRoles/allowedKubernetesNamespaces, plus
+  # Kubernetes RBAC on the talos.dev ServiceAccount CRD and its resulting Secrets
+  # — see apps/rbac/templates/talos-api-access/) decides which Talos role each
+  # caller actually ends up with. This grant only gets them to the apid port at
+  # all; it is deliberately as broad as k8s_grant since the role gating happens
+  # one layer down, not here.
+  talos_api_grant = {
+    src = ["group:team-infra-plat@REDACTED", "group:team-sec-plat@REDACTED", "group:sg-k8s-admin@REDACTED"]
+    dst = ["tag:talos-api"]
+    ip  = ["tcp:50000"]
   }
 
   self_grant = {
@@ -98,7 +111,7 @@ locals {
     }
   ]
 
-  grants = concat(local.app_grants, [local.k8s_grant, local.self_grant, local.remote_control_grant], local.lan_grants, local.pod_service_grants)
+  grants = concat(local.app_grants, [local.k8s_grant, local.talos_api_grant, local.self_grant, local.remote_control_grant], local.lan_grants, local.pod_service_grants)
 
   node_attrs = [
     {
