@@ -446,7 +446,7 @@ get_talosconfig() {
         hsctl_log_error "cluster '$cluster' is not reachable through Tailscale"
         return 1
     }
-    _hsctl_write_kubeconfig_direct "$cluster" "$kubeconfig"
+    _hsctl_write_kubeconfig_direct "$cluster" "$kubeconfig" >/dev/null
 
     local secret="talos-${role}" short_name fqdn new_context tmpfile  # pragma: allowlist secret
     short_name=$(hsctl_cluster_short_name "$cluster")
@@ -456,12 +456,12 @@ get_talosconfig() {
     tmpfile=$(mktemp)
 
     if ! kubectl --context "$cluster" -n talos-api get secret "$secret" -o jsonpath='{.data.config}' 2>/dev/null | base64 -d > "$tmpfile"; then
-        hsctl_log_error "could not read secret '$secret' in namespace 'talos-api' on cluster '$cluster' — do you have os:$role access?"
+        hsctl_log_error "'$cluster': no os:$role access — check your permissions"
         rm -f "$tmpfile"
         return 1
     fi
     if [[ ! -s "$tmpfile" ]]; then
-        hsctl_log_error "secret '$secret' has no talosconfig data yet — Talos's controller may still be issuing it"
+        hsctl_log_error "'$cluster' talosconfig isn't ready yet — try again shortly"
         rm -f "$tmpfile"
         return 1
     fi
@@ -477,9 +477,9 @@ get_talosconfig() {
         del(.contexts.default)
     ' "$tmpfile"
 
-    talosctl config merge "$tmpfile"
+    talosctl config merge "$tmpfile" >/dev/null
     rm -f "$tmpfile"
-    hsctl_log_success "merged talos context '$new_context' (os:$role, expires ~6h from issuance) into ~/.talos/config, endpoint $fqdn"
+    hsctl_log_success "talosctl context '$new_context' ready ($role, ~6h)"
 }
 
 HSCTL_PIM_GRAPH_SCOPES="https://graph.microsoft.com/RoleManagement.ReadWrite.Directory https://graph.microsoft.com/PrivilegedAccess.ReadWrite.AzureADGroup https://graph.microsoft.com/PrivilegedAccess.ReadWrite.AzureAD offline_access"
