@@ -456,7 +456,7 @@ get_talosconfig() {
     tmpfile=$(mktemp)
     trap 'rm -f "$tmpfile"' RETURN
 
-    if ! kubectl --context "$cluster" -n talos-api get secret "$secret" -o jsonpath='{.data.talosconfig}' 2>/dev/null | base64 -d > "$tmpfile"; then
+    if ! kubectl --context "$cluster" -n talos-api get secret "$secret" -o jsonpath='{.data.config}' 2>/dev/null | base64 -d > "$tmpfile"; then
         hsctl_log_error "could not read secret '$secret' in namespace 'talos-api' on cluster '$cluster' — do you have os:$role access?"
         return 1
     fi
