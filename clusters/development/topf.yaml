@@ -10,6 +10,9 @@ patchesDir: ../../infra/topf
 secretsProvider: ../../infra/topf/secrets-provider.sh
 
 data:
+  cluster:
+    shortName: dev
+
   bootstrapComplete: true
   nodeSubnet: 10.1.247.0/24
   podSubnets: [10.90.0.0/16]

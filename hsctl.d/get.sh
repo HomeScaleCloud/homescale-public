@@ -454,13 +454,17 @@ get_talosconfig() {
     new_context="${cluster}-${role}"
 
     tmpfile=$(mktemp)
-    trap 'rm -f "$tmpfile"' RETURN
 
     if ! kubectl --context "$cluster" -n talos-api get secret "$secret" -o jsonpath='{.data.config}' 2>/dev/null | base64 -d > "$tmpfile"; then
         hsctl_log_error "could not read secret '$secret' in namespace 'talos-api' on cluster '$cluster' — do you have os:$role access?"
+        rm -f "$tmpfile"
         return 1
     fi
-    [[ -s "$tmpfile" ]] || { hsctl_log_error "secret '$secret' has no talosconfig data yet — Talos's controller may still be issuing it"; return 1; }
+    if [[ ! -s "$tmpfile" ]]; then
+        hsctl_log_error "secret '$secret' has no talosconfig data yet — Talos's controller may still be issuing it"
+        rm -f "$tmpfile"
+        return 1
+    fi
 
     # The secret's own context is always literally named "default" with the
     # in-cluster endpoint talos.default, which collides across clusters and
@@ -474,6 +478,7 @@ get_talosconfig() {
     ' "$tmpfile"
 
     talosctl config merge "$tmpfile"
+    rm -f "$tmpfile"
     hsctl_log_success "merged talos context '$new_context' (os:$role, expires ~6h from issuance) into ~/.talos/config, endpoint $fqdn"
 }
 
