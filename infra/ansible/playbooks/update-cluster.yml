@@ -15,6 +15,7 @@
     infisical_project_id: "{{ lookup('env', 'INFISICAL_PROJECT_ID') }}"
     infisical_env_slug: prod
     _topf_config: "{{ lookup('file', hsctl_repo_root + '/clusters/' + talos_cluster_name + '/topf.yaml') | from_yaml }}"
+    _talos_tailscale_endpoint: "talos.api.{{ talos_shortname }}REDACTED"
     _upgrade_kubernetes: "{{ _kubernetes_versions | difference([_topf_config.kubernetesVersion]) | length > 0 }}"
     _topf_command:
       - "{{ hsctl_repo_root }}/hsctl"
@@ -68,6 +69,15 @@
             umask 077;
             {{ (_topf_command + ['talosconfig']) | map('quote') | join(' ') }}
             > {{ (cluster_credentials_dir + '/talosconfig') | quote }}
+          no_log: true
+
+        - name: Prefer the Tailscale Talos API endpoint, keeping direct node addresses as fallback
+          ansible.builtin.command:
+            argv:
+              - yq
+              - -i
+              - ".contexts[.context].endpoints = [\"{{ _talos_tailscale_endpoint }}\"] + .contexts[.context].endpoints"
+              - "{{ cluster_credentials_dir }}/talosconfig"
           no_log: true
 
         - name: Read live versions and readiness

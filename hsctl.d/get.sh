@@ -128,8 +128,9 @@ def talos_credential(cluster):
 
 
 def talosctl_get(talosconfig, endpoint, node, resource):
-    """Fetch one Talos COSI resource from one node, through the cluster's Tailscale-proxied
-    apid endpoint (talos.api.<shortName>...) instead of dialing the node's LAN IP directly."""
+    """Fetch one Talos COSI resource from one node. `endpoint` is a comma-separated list
+    (talosctl's own multi-endpoint failover) with the cluster's Tailscale-proxied apid
+    endpoint (talos.api.<shortName>...) first and the node's own LAN IP as a fallback."""
     result = subprocess.run(['talosctl', '--talosconfig', talosconfig, '--endpoints', endpoint,
                              '--nodes', node, 'get', resource, '-o', 'json'],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
@@ -169,13 +170,14 @@ def topf_node_info(nodes):
             if not cluster_ips:
                 continue
             short_name = inventory['data']['cluster']['shortName']
-            endpoint = f'talos.api.{short_name}REDACTED'
+            tailscale_endpoint = f'talos.api.{short_name}REDACTED'
             credential = talos_credential(cluster)
             with tempfile.NamedTemporaryFile(prefix='talosconfig-') as talosconfig:
                 talosconfig.write(credential)
                 talosconfig.flush()
                 with ThreadPoolExecutor(max_workers=8) as executor:
-                    futures = {ip: executor.submit(talos_node_info, talosconfig.name, endpoint, ip)
+                    futures = {ip: executor.submit(talos_node_info, talosconfig.name,
+                                                    f'{tailscale_endpoint},{ip}', ip)
                                for ip in cluster_ips}
                     result.update({ip: future.result() for ip, future in futures.items()})
         except (subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, KeyError, OSError) as error:
@@ -487,7 +489,7 @@ get_talosconfig() {
     }
     _hsctl_write_kubeconfig_direct "$cluster" "$kubeconfig" >/dev/null
 
-    local secret="talos-${role}" short_name fqdn new_context tmpfile  # pragma: allowlist secret
+    local secret="talos-${role}" short_name fqdn new_context tmpfile node_ips  # pragma: allowlist secret
     short_name=$(hsctl_cluster_short_name "$cluster")
     fqdn="talos.api.${short_name}REDACTED"
     new_context="${cluster}-${role}"
@@ -505,13 +507,18 @@ get_talosconfig() {
         return 1
     fi
 
+    # The node's own direct address, reachable over the subnet-router route granted
+    # to sg-k8s-admin/team-infra-plat/team-sec-plat, as a fallback if the Tailscale
+    # endpoint itself is ever unreachable.
+    node_ips=$(yq -o=json '[.nodes[] | select(.role == "control-plane") | .ip]' "$HSCTL_REPO_ROOT/clusters/$cluster/topf.yaml" 2>/dev/null) || node_ips='[]'
+
     # The secret's own context is always literally named "default" with the
     # in-cluster endpoint talos.default, which collides across clusters and
-    # doesn't resolve off-cluster — rename it and point it at the Tailscale
-    # endpoint before merging.
-    NEW_CONTEXT="$new_context" NEW_ENDPOINT="$fqdn" yq -i '
+    # doesn't resolve off-cluster at all — rename it and prefer the Tailscale
+    # endpoint, falling back to the control-plane nodes' direct addresses.
+    NEW_CONTEXT="$new_context" NEW_ENDPOINT="$fqdn" EXTRA_ENDPOINTS="$node_ips" yq -i '
         .contexts[strenv(NEW_CONTEXT)] = .contexts.default |
-        .contexts[strenv(NEW_CONTEXT)].endpoints = [strenv(NEW_ENDPOINT)] |
+        .contexts[strenv(NEW_CONTEXT)].endpoints = [strenv(NEW_ENDPOINT)] + env(EXTRA_ENDPOINTS) |
         .context = strenv(NEW_CONTEXT) |
         del(.contexts.default)
     ' "$tmpfile"

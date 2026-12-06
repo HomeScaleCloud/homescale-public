@@ -120,8 +120,8 @@ root = pathlib.Path(os.environ["MOCK_ROOT"])
 args = sys.argv[1:]
 assert args[0] == "--talosconfig"
 assert pathlib.Path(args[1]).read_bytes() == os.environ["MOCK_TALOSCONFIG"].encode()
-assert args[2:4] == ["--endpoints", "REDACTED"] and args[4] == "--nodes"
 node_ip = args[5]
+assert args[2:4] == ["--endpoints", f"REDACTED,{node_ip}"] and args[4] == "--nodes"
 resource = args[7]
 assert args[6] == "get" and args[8:] == ["-o", "json"]
 with (root / "talosctl-calls").open("a") as stream:

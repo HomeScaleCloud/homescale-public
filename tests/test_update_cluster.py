@@ -65,8 +65,11 @@ bundle = pathlib.Path(os.environ["HSCTL_TOPF_SECRETS_FILE"])
 assert bundle.read_text() == "private-test-CA" and bundle.stat().st_mode & 0o077 == 0
 with (root / "calls.jsonl").open("a") as stream:
     stream.write(json.dumps(dict(tool="topf", cluster=cluster, args=args, workspace=str(workspace))) + "\\n")
-if "kubeconfig" in args or "talosconfig" in args:
+if "kubeconfig" in args:
     print("private-test-client-config")
+elif "talosconfig" in args:
+    cp_ips = [node["ip"] for node in config["nodes"] if node["role"] == "control-plane"]
+    print(json.dumps({"context": cluster, "contexts": {cluster: {"endpoints": cp_ips, "nodes": cp_ips}}}))
 elif "nodes" in args:
     (root / "active-cluster").write_text(cluster)
     print(json.dumps([dict(node=node, talosversion=state["talos"][i],
@@ -95,7 +98,7 @@ else:
     raise AssertionError(args)
 ''')
     executable(tools / "talosctl", '''#!/usr/bin/env python3
-import json, os, pathlib, sys
+import json, os, pathlib, sys, yaml
 root = pathlib.Path(os.environ["MOCK_ROOT"])
 args = sys.argv[1:]
 assert "upgrade-k8s" in args
@@ -103,6 +106,12 @@ credential = pathlib.Path(args[args.index("--talosconfig") + 1])
 assert credential.stat().st_mode & 0o077 == 0
 node_ip = args[args.index("--nodes") + 1]
 cluster = next(name for name, _ in %r if json.loads((root / (name + "-desired.json")).read_text())["nodes"][0]["ip"] == node_ip)
+shortname = dict(%r)[cluster]
+desired = json.loads((root / (cluster + "-desired.json")).read_text())
+cp_ips = [n["ip"] for n in desired["nodes"] if n["role"] == "control-plane"]
+talosconfig = yaml.safe_load(credential.read_text())
+context = talosconfig["context"]
+assert talosconfig["contexts"][context]["endpoints"] == [f"talos.api.{shortname}REDACTED"] + cp_ips
 state_file = root / (cluster + "-state.json")
 state = json.loads(state_file.read_text())
 with (root / "calls.jsonl").open("a") as stream:
@@ -121,7 +130,7 @@ else:
     if state.get("partial_k8s"):
         state["components"][-1] = "1.37.0"
     state_file.write_text(json.dumps(state))
-''' % (CLUSTERS,))
+''' % (CLUSTERS, CLUSTERS))
 
     collection_root = root / "collections/ansible_collections"
     module_header = '''from ansible.module_utils.basic import AnsibleModule

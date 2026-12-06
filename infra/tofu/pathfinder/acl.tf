@@ -69,9 +69,11 @@ locals {
   # — see apps/rbac/templates/talos-api-access/) decides which Talos role each
   # caller actually ends up with. This grant only gets them to the apid port at
   # all; it is deliberately as broad as k8s_grant since the role gating happens
-  # one layer down, not here.
+  # one layer down, not here. tag:github-actions is included so update-cluster's
+  # talosctl calls can reach the Tailscale endpoint (talos.api.<shortname>...)
+  # instead of relying solely on the node subnet route from lan_grants below.
   talos_api_grant = {
-    src = ["group:team-infra-plat@REDACTED", "group:team-sec-plat@REDACTED", "group:sg-k8s-admin@REDACTED"]
+    src = ["group:team-infra-plat@REDACTED", "group:team-sec-plat@REDACTED", "group:sg-k8s-admin@REDACTED", "tag:github-actions"]
     dst = ["tag:talos-api"]
     ip  = ["tcp:50000"]
   }
