@@ -1,0 +1,12 @@
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroup
+metadata:
+  name: talos-api
+spec:
+  type: ingress
+  replicas: 2
+  hostnamePrefix: 'talos-api-{{ required "env.shortName is required" .Values.env.shortName }}'
+  tags:
+    - 'tag:k8s'
+    - 'tag:talos-api'
+    - 'tag:env-{{ required "env.name is required" .Values.env.name }}'

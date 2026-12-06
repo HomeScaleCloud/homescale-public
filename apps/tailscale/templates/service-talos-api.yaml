@@ -9,7 +9,7 @@ metadata:
   annotations:
     tailscale.com/tags: 'tag:k8s,tag:talos-api,tag:env-{{ required "env.name is required" .Values.env.name }}'
     tailscale.com/hostname: 'talos-api-{{ required "env.shortName is required" .Values.env.shortName }}'
-    tailscale.com/proxy-group: ingress
+    tailscale.com/proxy-group: talos-api
     external-dns.kubernetes.io/hostname: 'api.talos.{{ required "env.shortName is required" .Values.env.shortName }}REDACTED'
 spec:
   type: LoadBalancer

@@ -37,6 +37,9 @@ spec:
     - name: not-kube-apiserver-proxy-exception
       expression: >-
         !(object.metadata.namespace == 'tailscale' && object.metadata.name == 'kube-apiserver-proxy')
+    - name: not-talos-api-exception
+      expression: >-
+        !(object.metadata.namespace == 'default' && object.metadata.name == 'talos')
   validationActions: [Deny]
   validations:
     - expression: >-
