@@ -129,7 +129,7 @@ def talos_credential(cluster):
 
 def talosctl_get(talosconfig, endpoint, node, resource):
     """Fetch one Talos COSI resource from one node, through the cluster's Tailscale-proxied
-    apid endpoint (api.talos.<shortName>...) instead of dialing the node's LAN IP directly."""
+    apid endpoint (talos.api.<shortName>...) instead of dialing the node's LAN IP directly."""
     result = subprocess.run(['talosctl', '--talosconfig', talosconfig, '--endpoints', endpoint,
                              '--nodes', node, 'get', resource, '-o', 'json'],
                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, timeout=10)
@@ -169,7 +169,7 @@ def topf_node_info(nodes):
             if not cluster_ips:
                 continue
             short_name = inventory['data']['cluster']['shortName']
-            endpoint = f'api.talos.{short_name}REDACTED'
+            endpoint = f'talos.api.{short_name}REDACTED'
             credential = talos_credential(cluster)
             with tempfile.NamedTemporaryFile(prefix='talosconfig-') as talosconfig:
                 talosconfig.write(credential)
@@ -489,7 +489,7 @@ get_talosconfig() {
 
     local secret="talos-${role}" short_name fqdn new_context tmpfile  # pragma: allowlist secret
     short_name=$(hsctl_cluster_short_name "$cluster")
-    fqdn="api.talos.${short_name}REDACTED"
+    fqdn="talos.api.${short_name}REDACTED"
     new_context="${cluster}-${role}"
 
     tmpfile=$(mktemp)

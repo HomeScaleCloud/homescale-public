@@ -11,4 +11,4 @@ allowedKubernetesNamespaces:
 ---
 machine:
   certSANs:
-    - {{ printf "api.talos.%REDACTED" $cluster.shortName | quote }}
+    - {{ printf "talos.api.%REDACTED" $cluster.shortName | quote }}
