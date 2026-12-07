@@ -35,6 +35,6 @@ spec:
       backendPort: 8000
     - name: mcp
       hostname: "mcp.metrics.{{ .Values.env.shortName }}REDACTED"
-      tailscaleHostname: "grafana-mcp-auth-metrics-{{ .Values.env.shortName }}"
+      tailscaleHostname: "mcp-metrics-{{ .Values.env.shortName }}"
       backendService: grafana-mcp
       backendPort: 80
