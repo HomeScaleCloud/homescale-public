@@ -3,4 +3,4 @@ ansible_connection: local
 ansible_python_interpreter: "{{ ansible_playbook_python }}"
 talos_cluster_name: "{{ inventory_hostname }}"
 # Cluster CA bundles remain in the existing Infisical folders.
-talos_shortname: "{{ {'production': 'prod', 'development': 'dev'}[inventory_hostname] }}"
+talos_shortname: "{{ _topf_config.data.cluster.shortName }}"

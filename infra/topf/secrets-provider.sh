@@ -8,17 +8,16 @@ export HSCTL_REPO_ROOT="${HSCTL_REPO_ROOT:-$provider_root}"
 fail() { printf 'TOPF secrets: %s\n' "$*" >&2; exit 1; }
 
 [[ $# -eq 3 && "$1" == secrets ]] || fail "expected: secrets get|put <cluster>"
-case "$3" in
-    production) shortname=prod ;;
-    development) shortname=dev ;;
-    *) fail "unknown cluster: $3" ;;
-esac
-
 project="$HSCTL_REPO_ROOT/clusters/$3"
+[[ -f "$project/topf.yaml" ]] || fail "unknown cluster: $3"
+command -v jq >/dev/null || fail "jq is required"
+command -v yq >/dev/null || fail "yq is required"
+shortname=$(yq '.data.cluster.shortName' "$project/topf.yaml")
+[[ -n "$shortname" && "$shortname" != null ]] || fail "declare data.cluster.shortName for cluster: $3"
+
 cache="$project/secrets.yaml"
 pending="$project/secrets.pending.yaml"
 secret_path="/k8s/talos/$shortname"
-command -v jq >/dev/null || fail "jq is required"
 
 private_files() {
     local file

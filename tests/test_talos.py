@@ -198,7 +198,8 @@ def test_control_plane_only_settings_match_topf(rendered):
             assert vip["name"] == rendered.effective["data"]["vip"] and vip["link"] == rendered.effective["data"]["vipLink"]
         if rendered.effective["data"].get("longhorn", {}).get("enabled"):
             volume = by_kind(config_docs, "UserVolumeConfig")
-            assert volume["name"] == "longhorn" and volume["provisioning"]["minSize"] == "900GiB"
+            assert volume["name"] == "longhorn"
+            assert volume["provisioning"]["minSize"] == rendered.effective["data"]["longhorn"]["minDiskSize"]
         machine = next(document["machine"] for document in config_docs if "machine" in document)
         spegel = any(entry["path"] == "/var/etc/cri/conf.d/20-spegel.part" for entry in machine.get("files", []))
         assert spegel == bool(rendered.effective["data"].get("spegelEnabled"))
