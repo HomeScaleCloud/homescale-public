@@ -83,6 +83,27 @@
       loop_control:
         label: "{{ item.name }}"
 
+- name: Re-apply machine config authenticated, through each permanent address
+  ansible.builtin.command:
+    argv:
+      - "{{ hsctl_repo_root }}/hsctl"
+      - run
+      - topf
+      - --cluster
+      - "{{ talos_cluster_name }}"
+      - --confirm=false
+      - --nodes-filter
+      - "^({{ _topf_config.nodes | selectattr('role', 'equalto', 'control-plane') | map(attribute='host') | map('regex_escape') | join('|') }})$"
+      - apply
+      - --allow-not-ready
+      - --skip-post-apply-checks
+  environment:
+    HSCTL_REPO_ROOT: "{{ hsctl_repo_root }}"
+  register: _reapply_config
+  retries: 30
+  delay: 10
+  until: _reapply_config.rc == 0
+
 - name: Bootstrap etcd through the first permanent control-plane address
   ansible.builtin.command:
     argv:
