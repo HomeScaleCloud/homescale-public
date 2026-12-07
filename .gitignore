@@ -58,3 +58,14 @@ Chart.lock
 node_modules/
 apps/headlamp/plugins/*/*.tar.gz
 apps/headlamp/plugins/*/.vscode/
+
+# Per-cluster TOPF/Talos generated artifacts and credentials (clusters/<cluster>/)
+clusters/*/secrets.yaml
+clusters/*/talosconfig
+clusters/*/talm.key
+clusters/*/values-secret.yaml
+clusters/*/kubeconfig
+clusters/*/secrets.pending.yaml
+clusters/*/.secrets.*
+clusters/*/output/
+clusters/*/nodes/
