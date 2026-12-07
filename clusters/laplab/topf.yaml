@@ -29,7 +29,7 @@ data:
   installDiskMatch: disk.dev_path == "/dev/sda"
   longhorn:
     enabled: true
-    minDiskSize: 64GiB
+    minDiskSize: 60GiB
 
   spegelEnabled: true
 
