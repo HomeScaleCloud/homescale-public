@@ -40,4 +40,4 @@ cilium:
   gatewayAPI:
     enabled: true
     gatewayClass:
-      create: false
+      create: "false"
