@@ -14,11 +14,11 @@ locals {
   }
 
   cluster_advertise_routes = sort(distinct(flatten([
-    for name, y in local.cluster_values_yamls : try([y.data.nodeSubnet], [])
+    for name, y in local.cluster_values_yamls : try([y.data.networking.subnets.node], [])
   ])))
 
   cluster_pod_service_routes = sort(distinct(flatten([
-    for name, y in local.cluster_values_yamls : concat(try(y.data.podSubnets, []), try(y.data.serviceSubnets, []))
+    for name, y in local.cluster_values_yamls : concat(try(y.data.networking.subnets.pod, []), try(y.data.networking.subnets.service, []))
   ])))
 
   app_policies = {

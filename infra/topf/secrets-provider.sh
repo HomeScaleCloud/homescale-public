@@ -19,6 +19,11 @@ cache="$project/secrets.yaml"
 pending="$project/secrets.pending.yaml"
 secret_path="/k8s/talos/$shortname"
 
+ensure_secret_folder() {
+    infisical secrets folders create --env=prod --path="${secret_path%/*}" --name="${secret_path##*/}" \
+        --silent </dev/null >/dev/null 2>&1 || true
+}
+
 private_files() {
     local file
     for file in "$cache" "$pending"; do
@@ -47,6 +52,7 @@ store_cache() {
 }
 
 push_pending() {
+    ensure_secret_folder
     infisical secrets set "SECRETS_YAML=@$pending" --silent --path="$secret_path" --env=prod --type=shared </dev/null >/dev/null ||
         fail "bundle retained at $pending; retry with --init-secrets to finish its backup"
     chmod 600 "$pending"
@@ -68,6 +74,7 @@ case "$2" in
             cat "$cache"
             exit 0
         fi
+        [[ "${HSCTL_TOPF_INIT_SECRETS:-false}" != true ]] || ensure_secret_folder
         raw=$(infisical export --silent --env=prod --path="$secret_path" --format=json </dev/null) || exit 1
         bundle=$(jq -r '[.[] | select(.key == "SECRETS_YAML") | .value][0] // ""' <<<"$raw")
         if [[ -n "$bundle" ]]; then

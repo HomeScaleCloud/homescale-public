@@ -54,7 +54,7 @@ def rendered(cluster, secrets, tmp_path_factory, run):
     fixture_config.write_text(yaml.safe_dump(effective, sort_keys=False))
     output = scratch / cluster.name
     run(["topf", "--topfconfig", str(fixture_config), "render", "--output", str(output)], secrets.env)
-    node_subnet = ipaddress.ip_network(cluster.config["data"]["nodeSubnet"])
+    node_subnet = ipaddress.ip_network(cluster.config["data"]["networking"]["subnets"]["node"])
     return types.SimpleNamespace(effective=effective, output=output, node_subnet=node_subnet,
                                  fixture_config=fixture_config, scratch=scratch)
 
@@ -67,8 +67,8 @@ def test_tailscale_advertises_every_cluster_subnet(cluster):
     app_values = yaml.safe_load(next(source["helm"]["values"] for source in cluster.bootstrap["spec"]["sources"]
                                      if source.get("path") == "apps"))
     routes = app_values["apps"]["tailscale"]["values"]["subnetRouter"]["advertiseRoutes"]
-    assert sorted(routes) == sorted([cluster.config["data"]["nodeSubnet"],
-                                     *cluster.config["data"]["podSubnets"], *cluster.config["data"]["serviceSubnets"]])
+    subnets = cluster.config["data"]["networking"]["subnets"]
+    assert sorted(routes) == sorted([subnets["node"], *subnets["pod"], *subnets["service"]])
 
 
 def test_cluster_declares_secureboot_and_a_valid_schematic(cluster):
@@ -82,46 +82,87 @@ def test_nodes_have_unique_names_and_addresses_within_the_node_subnet(cluster):
     addresses = [node["ip"] for node in cluster.config["nodes"]]
     assert len(set(names)) == len(names)
     assert len(set(addresses)) == len(addresses)
-    node_subnet = ipaddress.ip_network(cluster.config["data"]["nodeSubnet"])
+    node_subnet = ipaddress.ip_network(cluster.config["data"]["networking"]["subnets"]["node"])
     for address in addresses:
         assert ipaddress.ip_address(address) in node_subnet
 
 
-def test_spegel_requires_at_least_three_nodes(cluster):
-    assert not cluster.config["data"].get("spegelEnabled") or len(cluster.config["nodes"]) >= 3
+def test_spegel_enabled_matches_control_plane_count(cluster):
+    control_plane_nodes = sum(1 for node in cluster.config["nodes"] if node["role"] == "control-plane")
+    assert bool(cluster.config["data"].get("spegelEnabled")) == (control_plane_nodes >= 3)
 
 
 def test_pod_and_service_cidrs_do_not_overlap_across_clusters():
     subnets = []
     for name in CLUSTER_NAMES:
         config = yaml.safe_load((REPO / "clusters" / name / "topf.yaml").read_text())
-        for key in ["podSubnets", "serviceSubnets"]:
-            for subnet in config["data"][key]:
+        for key in ["pod", "service"]:
+            for subnet in config["data"]["networking"]["subnets"][key]:
                 network = ipaddress.ip_network(subnet)
                 assert not any(network.version == seen.version and network.overlaps(seen) for seen in subnets), \
                     f"{name}: {subnet} overlaps another cluster's {key}"
                 subnets.append(network)
 
 
-@pytest.mark.parametrize("setting,empty,message", [
-    ("nameservers", [], "declare DNS servers explicitly"),
-    ("installDiskMatch", "", "refusing to guess an install disk"),
-    ("gateway", "", "declare the default gateway"),
+def _pop_path(d, path):
+    for key in path[:-1]:
+        d = d.get(key, {})
+    d.pop(path[-1], None)
+
+
+def _set_path(d, path, value):
+    for key in path[:-1]:
+        d = d.setdefault(key, {})
+    d[path[-1]] = value
+
+
+@pytest.mark.parametrize("path,empty,message", [
+    (("networking", "mgmt", "nameservers"), [], "declare DNS servers explicitly"),
+    (("installDiskMatch",), "", "refusing to guess an install disk"),
+    (("networking", "mgmt", "gateway"), "", "declare the default gateway"),
 ])
 @pytest.mark.parametrize("omitted", [True, False])
-def test_render_fails_clearly_when_network_settings_are_missing(rendered, secrets, run, setting, empty, message, omitted):
+def test_render_fails_clearly_when_network_settings_are_missing(rendered, secrets, run, path, empty, message, omitted):
     invalid = copy.deepcopy(rendered.effective)
     invalid["nodes"] = invalid["nodes"][:1]
-    invalid["nodes"][0].get("data", {}).pop(setting, None)
+    _pop_path(invalid["nodes"][0].get("data", {}), path)
     if omitted:
-        invalid["data"].pop(setting, None)
+        _pop_path(invalid["data"], path)
     else:
-        invalid["data"][setting] = empty
+        _set_path(invalid["data"], path, empty)
     fixture_config = rendered.scratch / "invalid.yaml"
     fixture_config.write_text(yaml.safe_dump(invalid))
     result = run(["topf", "--topfconfig", str(fixture_config), "render", "--output", str(rendered.scratch / "invalid-out")],
                  secrets.env, expected=1)
     assert message in result.stderr
+
+
+def test_render_fails_when_bond_enabled_is_not_declared(rendered, secrets, run):
+    invalid = copy.deepcopy(rendered.effective)
+    invalid["nodes"] = invalid["nodes"][:1]
+    del invalid["data"]["networking"]["mgmt"]["bond"]["enabled"]
+    fixture_config = rendered.scratch / "invalid-bond-enabled.yaml"
+    fixture_config.write_text(yaml.safe_dump(invalid))
+    result = run(["topf", "--topfconfig", str(fixture_config), "render",
+                  "--output", str(rendered.scratch / "invalid-bond-enabled-out")], secrets.env, expected=1)
+    assert "declare data.networking.mgmt.bond.enabled" in result.stderr
+
+
+def test_render_fails_when_the_mgmt_interface_is_missing(rendered, secrets, run):
+    invalid = copy.deepcopy(rendered.effective)
+    invalid["nodes"] = invalid["nodes"][:1]
+    bond = invalid["data"]["networking"]["mgmt"]["bond"]
+    if bond["enabled"]:
+        bond["links"] = []
+        expected = "declare NIC names in data.networking.mgmt.bond.links"
+    else:
+        invalid["data"]["networking"]["mgmt"]["link"] = ""
+        expected = "declare the interface name in data.networking.mgmt.link"
+    fixture_config = rendered.scratch / "invalid-mgmt-link.yaml"
+    fixture_config.write_text(yaml.safe_dump(invalid))
+    result = run(["topf", "--topfconfig", str(fixture_config), "render",
+                  "--output", str(rendered.scratch / "invalid-mgmt-link-out")], secrets.env, expected=1)
+    assert expected in result.stderr
 
 
 def test_talosctl_accepts_every_rendered_node_config(rendered, run, secrets):
@@ -172,17 +213,27 @@ def test_installer_image_and_disk_match_topf(rendered):
 
 
 def test_bond_vlans_and_node_ip_match_topf(rendered):
+    networking = rendered.effective["data"]["networking"]
+    bond = networking["mgmt"]["bond"]
     for node in rendered.effective["nodes"]:
         config_docs = documents(rendered.output / f"{node['host']}.yaml")
-        bond = by_kind(config_docs, "BondConfig")
-        assert bond["name"] == "bond1" and bond["links"] == rendered.effective["data"]["bondLinks"]
-        assert bond["addresses"] == [{"address": f"{node['ip']}/{rendered.node_subnet.prefixlen}"}]
-        assert bond["routes"][0]["gateway"] == rendered.effective["data"]["gateway"]
-        assert bond["bondMode"] == "802.3ad" and bond["xmitHashPolicy"] == "layer3+4"
-        assert bond["lacpRate"] == "fast" and bond["miimon"] == 100
-        for vlan in [241, 271]:
-            document = next(d for d in config_docs if d.get("kind") == "VLANConfig" and d["name"] == f"bond1.{vlan}")
-            assert document["vlanID"] == vlan and document["parent"] == "bond1"
+        expected_address = [{"address": f"{node['ip']}/{rendered.node_subnet.prefixlen}"}]
+        if bond["enabled"]:
+            bond_doc = by_kind(config_docs, "BondConfig")
+            assert bond_doc["name"] == "bond1" and bond_doc["links"] == bond["links"]
+            assert bond_doc["addresses"] == expected_address
+            assert bond_doc["routes"][0]["gateway"] == networking["mgmt"]["gateway"]
+            assert bond_doc["bondMode"] == "802.3ad" and bond_doc["xmitHashPolicy"] == "layer3+4"
+            assert bond_doc["lacpRate"] == "fast" and bond_doc["miimon"] == 100
+            for vlan in [241, 271]:
+                document = next(d for d in config_docs if d.get("kind") == "VLANConfig" and d["name"] == f"bond1.{vlan}")
+                assert document["vlanID"] == vlan and document["parent"] == "bond1"
+        else:
+            assert not any(d.get("kind") in ["BondConfig", "VLANConfig"] for d in config_docs)
+            link_doc = by_kind(config_docs, "LinkConfig")
+            assert link_doc["name"] == networking["mgmt"]["link"] and link_doc["up"] is True
+            assert link_doc["addresses"] == expected_address
+            assert link_doc["routes"][0]["gateway"] == networking["mgmt"]["gateway"]
         assert by_kind(config_docs, "KubeNodeConfig")["nodeIP"]["validSubnets"] == [str(rendered.node_subnet)]
 
 
@@ -193,9 +244,11 @@ def test_control_plane_only_settings_match_topf(rendered):
         assert not any(document.get("kind") == "KubeFlannelCNIConfig" for document in config_docs)
         auth = by_kind(config_docs, "KubeAuthenticationConfig")["configuration"]["jwt"][0]
         assert auth["issuer"]["audiences"] == ["REDACTED"]
-        if rendered.effective["data"].get("vip"):
+        mgmt = rendered.effective["data"]["networking"]["mgmt"]
+        if mgmt.get("vip"):
             vip = by_kind(config_docs, "Layer2VIPConfig")
-            assert vip["name"] == rendered.effective["data"]["vip"] and vip["link"] == rendered.effective["data"]["vipLink"]
+            expected_link = "bond1" if mgmt["bond"]["enabled"] else mgmt["link"]
+            assert vip["name"] == mgmt["vip"] and vip["link"] == expected_link
         if rendered.effective["data"].get("longhorn", {}).get("enabled"):
             volume = by_kind(config_docs, "UserVolumeConfig")
             assert volume["name"] == "longhorn"

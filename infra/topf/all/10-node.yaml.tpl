@@ -9,4 +9,4 @@ labels:
   REDACTED/role: {{ .Node.Host | quote }}
 nodeIP:
   validSubnets:
-    - {{ .Data.nodeSubnet }}
+    - {{ .Data.networking.subnets.node }}

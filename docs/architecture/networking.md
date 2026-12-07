@@ -18,7 +18,7 @@ There is no standalone subnet-router device anywhere in HomeScale. Instead, **ea
 
 Each cluster declares which CIDR(s) to advertise in two places that have to agree, because they're read by two different systems:
 
-- `clusters/<cluster>/topf.yaml`'s `data.nodeSubnet` — inventory data, read by `infra/tofu/pathfinder/acl.tf` to build the ACL grant and auto-approver entries below.
+- `clusters/<cluster>/topf.yaml`'s `data.networking.subnets.node` — inventory data, read by `infra/tofu/pathfinder/acl.tf` to build the ACL grant and auto-approver entries below.
 - `clusters/<cluster>/apps.yaml`'s `apps.tailscale.values.subnetRouter.advertiseRoutes` — the actual Helm value that renders the `Connector` itself.
 
 Production advertises 10.1.245.0/24; development advertises 10.1.247.0/24. Their pod/service CIDRs are also unique.

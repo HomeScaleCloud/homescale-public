@@ -9,9 +9,9 @@
     - name: Check the first-bootstrap inventory
       ansible.builtin.assert:
         that:
-          - _topf_config.data.nodeSubnet | default('') | length > 0
-          - _topf_config.data.gateway | default('') | length > 0
-          - _topf_config.data.nameservers | default([]) | length > 0
+          - _topf_config.data.get('networking', {}).get('subnets', {}).get('node', '') | length > 0
+          - _topf_config.data.get('networking', {}).get('mgmt', {}).get('gateway', '') | length > 0
+          - _topf_config.data.get('networking', {}).get('mgmt', {}).get('nameservers', []) | length > 0
           - (bootstrap_nodes | map(attribute='name') | list | difference(_topf_config.nodes | selectattr('role', 'equalto', 'control-plane') | map(attribute='host') | list)) | length == 0
           - (_topf_config.nodes | selectattr('role', 'equalto', 'control-plane') | map(attribute='host') | list | difference(bootstrap_nodes | map(attribute='name') | list)) | length == 0
         fail_msg: "Complete the cluster subnet, gateway and DNS, and list every control-plane node in --nodes."

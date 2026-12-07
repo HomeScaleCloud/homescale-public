@@ -1,4 +1,4 @@
 cluster:
   etcd:
     advertisedSubnets:
-      - {{ .Data.nodeSubnet }}
+      - {{ .Data.networking.subnets.node }}

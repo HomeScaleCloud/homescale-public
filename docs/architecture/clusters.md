@@ -12,17 +12,17 @@ TOPF manages Talos machine configuration. Ansible orders initial bootstrap and i
 | `infra/topf/secrets-provider.sh` | Native TOPF provider backed by Infisical and a private local cache |
 | `clusters/<cluster>/apps.yaml` | ArgoCD app-of-apps; recursively syncs the cluster directory, excluding `topf.yaml` |
 
-Cluster-wide settings live under `data`: node subnet, bond NICs, installation disk, gateway, DNS, pod/service CIDRs and optional platform features. Node entries contain an inventory alias (`host`), permanent IP, role and any node label. Talos generates stable `talos-…` hostnames; the aliases select TOPF nodes and name rendered files. Kubernetes inventory checks use permanent IPs instead of assuming aliases equal hostnames. A node can override the installation disk in its own data when necessary.
+Cluster-wide settings live under `data`: networking (subnets, management interface, gateway, DNS), installation disk and optional platform features. Node entries contain an inventory alias (`host`), permanent IP, role and any node label. Talos generates stable `talos-…` hostnames; the aliases select TOPF nodes and name rendered files. Kubernetes inventory checks use permanent IPs instead of assuming aliases equal hostnames. A node can override the installation disk in its own data when necessary.
 
-The shared network patch contains the native BondConfig, VLANConfig and ResolverConfig documents. It creates bond1 addresses from each node's IP and the nodeSubnet prefix, applies the cluster gateway/DNS/NICs, and creates VLANs 241 and 271. There are no repeated network documents or YAML anchors in node inventory. Edit the shared patch when changing network policy.
+Networking settings live under `data.networking`: `subnets.node`/`subnets.pod`/`subnets.service` at the top. The management interface is `data.networking.mgmt`, which also holds `gateway`, `nameservers` and an optional `vip`: `bond.enabled: true` uses `bond.links` (NIC names) in the shared bond1/LACP patch, creating bond1 addresses from each node's IP and the node subnet prefix, plus VLANs 241 (storage) and 271 (media); `bond.enabled: false` uses the single interface named in `mgmt.link` directly via a native `LinkConfig`, with no bonding and no VLANs — for a management network that can't do LACP (e.g. a hypervisor's virtual switch). There is no separate `vipLink` field — the VIP's link is derived the same way: `bond1` when bonded, `mgmt.link` otherwise. There are no repeated network documents or YAML anchors in node inventory. Edit the shared patch when changing network policy.
 
-`data.nodeSubnet` is the node LAN CIDR. Kubelet and etcd use it to select node addresses; Terraform reads the same value for Tailscale LAN access and route auto-approval. Actual Tailscale advertisement remains in apps.yaml.
+`data.networking.subnets.node` is the node LAN CIDR. Kubelet and etcd use it to select node addresses; Terraform reads the same value for Tailscale LAN access and route auto-approval. Actual Tailscale advertisement remains in apps.yaml.
 
 Ordinary TOPF render/apply commands automatically select every applicable patch. There is no hardware discovery, Helm dependency, vendored library, modeline or generated config to commit.
 
 Legacy Talm `nodes/` configs, cluster `Chart.lock` files and Helm archives are obsolete. Remove them when updating an existing checkout. Keep `secrets.yaml`: TOPF reuses that CA bundle. Old generated `talosconfig` files can be regenerated with `hsctl run topf --cluster <name> talosconfig`.
 
-Both clusters use bond1 to avoid the kernel-created bond0, LACP, storage VLAN 241 and media VLAN 271. Production retains its four-NIC bonds, API VIP, role labels, Longhorn volume and Spegel containerd setting. Development uses two NICs. Spegel requires at least three nodes. Installer schematic and version pins retain the existing SecureBoot image.
+`production` and `development` use bond1 (`mgmt.bond.enabled: true`, to avoid the kernel-created bond0) with LACP, storage VLAN 241 and media VLAN 271. Production retains its four-NIC bonds, API VIP, role labels, Longhorn volume and Spegel containerd setting. Development uses two NICs. A cluster whose network can't do LACP (e.g. `laplab`, a hypervisor's virtual switch) sets `mgmt.bond.enabled: false` and a single `mgmt.link` instead — no bonding, no VLANs. `data.spegelEnabled` must exactly match whether the cluster has at least three control-plane nodes (CI fails otherwise) — TOPF's per-node template render has no visibility into the rest of the cluster's inventory, so this can't be computed automatically inside the patch itself. Installer schematic and version pins retain the existing SecureBoot image.
 
 Production uses `/dev/nvme0n1` for installation on all three control-plane nodes. The old boa1-prod configuration selected NVMe disks, and the disk path was confirmed during this migration. Its gateway and DNS still need confirmation and remain omitted. Rendering that inventory fails; validation substitutes clearly identified temporary fixtures only for missing settings. CI applies default to disabled until data.bootstrapComplete is explicitly true.
 
@@ -79,7 +79,7 @@ This is a separate access path from the break-glass admin kubeconfig in Infisica
 
 The first bootstrap runs from the LAN. Tailscale subnet routing is an ArgoCD workload and cannot provide initial connectivity.
 
-1. Complete topf.yaml, including the real install disk, node subnet, bond NICs, gateway and DNS. Keep pod/service CIDRs unique across clusters.
+1. Complete topf.yaml, including the real install disk, node subnet, management interface (`mgmt.bond.links` if LACP-capable, otherwise `mgmt.bond.enabled: false` and a single `mgmt.link`), gateway and DNS. Keep pod/service CIDRs unique across clusters.
 2. Boot matching Image Factory SecureBoot media. Confirm maintenance-mode access and SecureBoot with `talosctl --nodes <dhcp-ip> get securitystate --insecure`.
 3. Write an uncommitted nodes.yaml listing every control-plane node:
 

@@ -14,13 +14,18 @@ data:
     shortName: dev
 
   bootstrapComplete: true
-  nodeSubnet: 10.1.247.0/24
-  podSubnets: [10.90.0.0/16]
-  serviceSubnets: [10.95.0.0/16]
 
-  bondLinks: [eno1, eno2]
-  gateway: 10.1.247.1
-  nameservers: [10.1.247.1]
+  networking:
+    subnets:
+      node: 10.1.247.0/24
+      pod: [10.90.0.0/16]
+      service: [10.95.0.0/16]
+    mgmt:
+      bond:
+        enabled: true
+        links: [eno1, eno2]
+      gateway: 10.1.247.1
+      nameservers: [10.1.247.1]
 
   installDiskMatch: disk.dev_path == "/dev/nvme0n1"
 
