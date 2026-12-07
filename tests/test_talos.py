@@ -196,7 +196,7 @@ def test_control_plane_only_settings_match_topf(rendered):
         if rendered.effective["data"].get("vip"):
             vip = by_kind(config_docs, "Layer2VIPConfig")
             assert vip["name"] == rendered.effective["data"]["vip"] and vip["link"] == rendered.effective["data"]["vipLink"]
-        if rendered.effective["data"].get("longhornEnabled"):
+        if rendered.effective["data"].get("longhorn", {}).get("enabled"):
             volume = by_kind(config_docs, "UserVolumeConfig")
             assert volume["name"] == "longhorn" and volume["provisioning"]["minSize"] == "900GiB"
         machine = next(document["machine"] for document in config_docs if "machine" in document)

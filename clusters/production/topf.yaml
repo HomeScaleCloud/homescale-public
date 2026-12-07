@@ -25,7 +25,9 @@ data:
   vipLink: bond1
 
   installDiskMatch: disk.dev_path == "/dev/nvme0n1"
-  longhornEnabled: true
+  longhorn:
+    enabled: true
+    minDiskSize: 900GiB
 
   spegelEnabled: true
 
