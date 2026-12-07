@@ -1,0 +1,62 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: apps-laplab
+  namespace: argocd
+spec:
+  project: default
+  sources:
+    - repoURL: git@github.com:HomeScaleCloud/homescale.git
+      targetRevision: main
+      path: clusters/laplab
+      directory:
+        recurse: true
+        exclude: topf.yaml
+    - repoURL: git@github.com:HomeScaleCloud/homescale.git
+      targetRevision: main
+      path: apps
+      helm:
+        releaseName: apps-laplab
+        values: |  # pragma: allowlist secret
+          env:
+            name: laplab
+            shortName: lap
+          apps:
+            cloudflared:
+              deploy: true
+              values:
+                env:
+                  name: laplab
+            headlamp:
+              deploy: true
+            knative:
+              deploy: true
+            longhorn:
+              deploy: true
+            metrics:
+              deploy: true
+            slurm:
+              deploy: true
+            spegel:
+              deploy: true
+            tailscale:
+              values:
+                subnetRouter:
+                  advertiseRoutes:
+                    - 10.211.55.0/24
+                    - 10.200.0.0/16
+                    - 10.205.0.0/16
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  ignoreDifferences:
+    - group: argoproj.io
+      kind: Application
+      jsonPointers:
+        - /metadata/finalizers
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
