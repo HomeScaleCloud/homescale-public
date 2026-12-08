@@ -38,7 +38,7 @@ spec:
         runAsNonRoot: true
       containers:
       - name: autoscaler
-        image: gcr.io/knative-releases/knative.dev/serving/cmd/autoscaler@sha256:9f5e69ba05b6b8fe76943c721d98f6dc7709ffb809160d5d8ddab44017c7af35
+        image: gcr.io/knative-releases/knative.dev/serving/cmd/autoscaler@sha256:eb940c38225517c60f63fc9f6653b2591b620bf5e1477320725820f1a0d63907
         resources:
           requests:
             cpu: 100m
