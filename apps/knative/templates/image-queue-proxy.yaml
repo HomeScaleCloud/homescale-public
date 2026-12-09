@@ -8,4 +8,4 @@ metadata:
     app.kubernetes.io/name: knative-serving
     app.kubernetes.io/version: 1.23.0
 spec:
-  image: gcr.io/knative-releases/knative.dev/serving/cmd/queue@sha256:97d1fcc83c4c4b900e86dd51ee66b78cd233b8641031a449bc32d49ba1c9d73c
+  image: gcr.io/knative-releases/knative.dev/serving/cmd/queue@sha256:4cdda2f3285897ef5702089254225687725bc268433ac6ff1f6fb7f09038717e
