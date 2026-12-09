@@ -33,7 +33,7 @@ spec:
         runAsNonRoot: true
       containers:
       - name: controller
-        image: gcr.io/knative-releases/knative.dev/serving/cmd/controller@sha256:0e914faca51088b1fc4d2ca6f331661e5b1b369aa522666f8dfcc8191f3f1a11
+        image: gcr.io/knative-releases/knative.dev/serving/cmd/controller@sha256:f1ae6c3b7a2207567c7cf7d5c4814cf7734d054ef38fc29cf4e7be51e0c26071
         resources:
           requests:
             cpu: 100m
