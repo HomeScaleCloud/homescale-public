@@ -541,7 +541,7 @@ grafana-mcp:
             path: config.yaml
   extraContainers:
     - name: pomerium
-      image: pomerium/pomerium:v0.34.2
+      image: pomerium/pomerium:v0.34.3
       args:
         - -config=/pomerium/config.yaml
       ports:
