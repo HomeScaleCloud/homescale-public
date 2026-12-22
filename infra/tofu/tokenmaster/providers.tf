@@ -2,7 +2,7 @@ terraform {
   required_providers {
     infisical = {
       source  = "infisical/infisical"
-      version = "0.20.35"
+      version = "0.20.37"
     }
     random = {
       source  = "hashicorp/random"
