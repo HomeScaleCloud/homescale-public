@@ -5,7 +5,7 @@ type: application
 version: 0.1.0
 dependencies:
   - name: headlamp
-    version: 0.46.0
+    version: 0.47.0
     repository: https://kubernetes-sigs.github.io/headlamp/
 annotations:
   REDACTED/namespace: "headlamp"
